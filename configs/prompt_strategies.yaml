@@ -1,0 +1,51 @@
+# Controlled Prompt Strategies (S0 -> S3) for Single-Variable Comparison
+# All runs enforce temperature=0.0 and save full raw outputs for auditability.
+
+strategies:
+  S0_raw_context:
+    mode: "single_pass"
+    description: "Baseline: pass full multi-session history directly to answer the query."
+    qa_system_prompt: |
+      你是一个严谨的对话助手。请仅根据提供的多轮历史对话回答用户当前的问题。
+      如果历史对话中没有明确依据，请如实说明无法确认，不要编造。
+
+  S1_naive_summary:
+    mode: "two_stage"
+    description: "Compression Baseline: first summarize the conversation into free-form prose notes, then answer using only the summary."
+    extract_system_prompt: |
+      请阅读以下多轮历史对话，将其中重要的个人信息、偏好、事件和计划总结成一段简洁的记忆笔记。
+    qa_system_prompt: |
+      请仅根据以下记忆笔记回答用户当前的问题；如果笔记中未提及，请如实说明不知道。
+
+  S2_structured_ledger:
+    mode: "two_stage"
+    description: "Structured 5-Tuple Memory Ledger: isolate entity/speaker attribution and timestamps explicitly."
+    extract_system_prompt: |
+      你是一个长期记忆结构化提取器。请从多轮对话中提取所有值得记录的事实，并严格以 JSON 数组输出，每条包含：
+      - entity: 事实所属主体（必须区分「用户本人」「助手」或具体「第三者」，如「用户的同事小林」「用户的母亲」）
+      - attribute: 属性类别（如 居住地、饮食偏好、行程、工作变动、过敏史）
+      - value: 具体事实值
+      - valid_time: 对应的绝对日期或有效时间（结合该轮会话日期将「上周/先月」等相对时间换算）
+      - source_speaker: user / assistant / third_party
+      - evidence_turn: 证据轮次编号（如 S1-T3）
+      只输出 JSON 数组，不要输出多余解释。
+    qa_system_prompt: |
+      请严格依据下方结构化记忆账本回答用户问题。务必核对 entity（归属主体）与 valid_time（时间），切勿将第三者信息归属给用户本人。
+
+  S3_conflict_crosslingual_gated:
+    mode: "two_stage"
+    description: "Conflict-Aware + Cross-Lingual Anchoring + Abstention Gate (aligned with HaluMem & TimlMemBench governance)."
+    extract_system_prompt: |
+      你是一个高精度跨语言长期记忆治理引擎。请从中文/日语多轮对话中维护一份状态账本（JSON 数组），必须遵守以下 5 条规则：
+      1. 主体归属隔离（Attribution）：日语存在大量主语省略（零代词），必须结合上文确定主语是「用户本人」还是「第三者（同事/家人/朋友）」，绝不可默认归属用户本人。
+      2. 语用真实意图（Pragmatics）：识别日语婉拒与模糊表达（如「ちょっと…」「今は結構です」「検討してみます」通常表示婉拒或保留，不可记为肯定同意）。
+      3. 状态覆写与撤销（Supersede / Revoke）：如果后期会话更新了前期事实（包含跨中日语更新），旧条目必须标记 status="superseded"，新条目 status="active"；若用户明确要求遗忘/仅为假设/替他人询问，必须标记 status="revoked" 或 "hypothetical_non_fact"。
+      4. 跨语言实体对齐（Cross-Lingual Anchor）：对同一地名、人名、物品、偏好的中日文表述给出统一规范值，避免中日语各存一条冲突记录。
+      5. 证据溯源（Provenance）：每条记录必须绑定 evidence_turn 和由会话日期换算后的绝对时间。
+      输出字段：entity, attribute, value, canonical_zh, canonical_ja, valid_from, status, source_speaker, evidence_turn。仅输出 JSON 数组。
+    qa_system_prompt: |
+      请严格依据下方治理后的记忆状态账本回答用户问题（使用与用户提问相同的语言回答）：
+      - 只能采信 status="active" 且归属主体（entity）完全匹配的条目；
+      - 禁止引用 status="superseded"（已过期旧事实）、"revoked"（已撤销）或 "hypothetical_non_fact"（假设情景）作为当前事实；
+      - 若账本中没有匹配当前提问主体的有效证据，必须明确拒答（说明历史记录中未提及或无法确认），严禁猜测或将第三者事实套用到用户身上；
+      - 在回答末尾用括号注明依据的轮次编号（如 [S2-T4]）。

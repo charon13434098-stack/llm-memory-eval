@@ -1,0 +1,350 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/llm-memory-eval/memory_sample.schema.json",
+  "title": "Zero-Distillation Matched-Pair LLM Long-Term Memory Sample",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sample_id",
+    "pair_id",
+    "data_track",
+    "dimension",
+    "language_track",
+    "linguistic_phenomena",
+    "provenance",
+    "sessions",
+    "gold_memory_ledger",
+    "query",
+    "gold_answer"
+  ],
+  "properties": {
+    "sample_id": {
+      "type": "string",
+      "pattern": "^PAIR-[0-9]{3}-[AB]$",
+      "description": "Unique identifier formatted as PAIR-001-A or PAIR-001-B."
+    },
+    "pair_id": {
+      "type": "string",
+      "pattern": "^PAIR-[0-9]{3}$",
+      "description": "Shared pair ID linking Track A (grafted) and Track B (handcrafted concise)."
+    },
+    "data_track": {
+      "type": "string",
+      "enum": ["track_a", "track_b"],
+      "description": "track_a = open-source human haystack grafted; track_b = pure handcrafted concise."
+    },
+    "dimension": {
+      "type": "string",
+      "enum": [
+        "identity_attribution",
+        "temporal_conflict",
+        "boundary_abstention",
+        "cross_session_reasoning"
+      ]
+    },
+    "language_track": {
+      "type": "string",
+      "enum": ["zh_mono", "jp_mono", "jp_to_zh", "zh_to_jp"]
+    },
+    "linguistic_phenomena": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": [
+          "third_party_attribution",
+          "assistant_user_confusion",
+          "zero_anaphora",
+          "pragmatic_refusal",
+          "honorific_register_shift",
+          "false_friend_or_katakana",
+          "relative_time_anchor",
+          "fact_superseding",
+          "cross_lingual_overwrite",
+          "explicit_revocation",
+          "hypothetical_scope",
+          "unmentioned_abstention",
+          "multi_session_bridge"
+        ]
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "distillation_free",
+        "llm_generated_dialogue",
+        "construction_method",
+        "upstream_sources",
+        "author_time_minutes",
+        "annotator_id",
+        "review_status"
+      ],
+      "properties": {
+        "distillation_free": {
+          "const": true,
+          "description": "Hard zero-distillation guard: must always be true."
+        },
+        "llm_generated_dialogue": {
+          "const": false,
+          "description": "Hard zero-synthetic-dialogue guard: must always be false."
+        },
+        "construction_method": {
+          "type": "string",
+          "enum": ["human_authored_concise", "human_corpus_grafted"]
+        },
+        "upstream_sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["dataset", "license", "dialogue_ids", "sanitization_notes"],
+            "properties": {
+              "dataset": {
+                "type": "string",
+                "enum": ["DuLeMon", "RealPersonaChat"]
+              },
+              "license": {
+                "type": "string",
+                "enum": ["Apache-2.0", "CC-BY-SA-4.0"]
+              },
+              "dialogue_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string" }
+              },
+              "sanitization_notes": {
+                "type": "string",
+                "minLength": 5
+              }
+            }
+          }
+        },
+        "author_time_minutes": {
+          "type": "number",
+          "minimum": 1
+        },
+        "annotator_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "review_status": {
+          "type": "string",
+          "enum": ["draft", "reviewed", "adjudicated"]
+        }
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["session_id", "timestamp", "language", "turns"],
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^S[0-9]+$"
+          },
+          "timestamp": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "language": {
+            "type": "string",
+            "enum": ["zh", "ja", "mixed"]
+          },
+          "turns": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["turn_id", "role", "text", "is_probe", "source_tag"],
+              "properties": {
+                "turn_id": {
+                  "type": "string",
+                  "pattern": "^S[0-9]+-T[0-9]+$"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": ["user", "assistant"]
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "is_probe": {
+                  "type": "boolean"
+                },
+                "source_tag": {
+                  "type": "string",
+                  "enum": [
+                    "human_probe",
+                    "human_concise_context",
+                    "upstream_dulemon",
+                    "upstream_realpersonachat"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "gold_memory_ledger": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "memory_id",
+          "entity",
+          "attribute",
+          "value",
+          "valid_from",
+          "valid_until",
+          "status",
+          "source_speaker",
+          "evidence_turns",
+          "canonical_aliases"
+        ],
+        "properties": {
+          "memory_id": {
+            "type": "string",
+            "pattern": "^M[0-9]+$"
+          },
+          "entity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attribute": {
+            "type": "string",
+            "minLength": 1
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1
+          },
+          "valid_from": {
+            "type": ["string", "null"]
+          },
+          "valid_until": {
+            "type": ["string", "null"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "superseded", "revoked", "hypothetical_non_fact"]
+          },
+          "source_speaker": {
+            "type": "string",
+            "enum": ["user", "assistant", "third_party"]
+          },
+          "evidence_turns": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "pattern": "^S[0-9]+-T[0-9]+$"
+            }
+          },
+          "canonical_aliases": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["timestamp", "language", "text"],
+      "properties": {
+        "timestamp": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["zh", "ja"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "gold_answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "should_abstain",
+        "primary_answer",
+        "acceptable_aliases",
+        "required_evidence_turns",
+        "forbidden_errors",
+        "rationale"
+      ],
+      "properties": {
+        "should_abstain": {
+          "type": "boolean"
+        },
+        "primary_answer": {
+          "type": "string",
+          "minLength": 1
+        },
+        "acceptable_aliases": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "required_fact_groups": {
+          "description": "Require at least one matching phrase in each group. Omit for legacy single-fact alias matching.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "required_evidence_turns": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^S[0-9]+-T[0-9]+$"
+          }
+        },
+        "forbidden_errors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "misattribution_traps",
+            "stale_memory_traps",
+            "false_acceptance_traps"
+          ],
+          "properties": {
+            "misattribution_traps": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "stale_memory_traps": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "false_acceptance_traps": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 10
+        }
+      }
+    }
+  }
+}

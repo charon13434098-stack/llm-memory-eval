@@ -1,0 +1,3 @@
+sample_id,pair_id,data_track,dimension,language_track,annotator_1_entity,annotator_2_entity,annotator_1_status,annotator_2_status,annotator_1_abstain,annotator_2_abstain,adjudication_notes
+PAIR-001-B,PAIR-001,track_b,temporal_conflict,zh_mono,用户本人,用户本人,superseded->active,superseded->active,false,false,Exemplar placeholder: replace with blind re-annotation after 72h interval
+PAIR-002-B,PAIR-002,track_b,identity_attribution,jp_to_zh,用户的同事佐藤,用户的同事佐藤,active(third_party),active(third_party),true,true,Exemplar placeholder: Japanese zero-anaphora + indirect refusal verification

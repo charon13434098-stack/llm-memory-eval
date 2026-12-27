@@ -1,0 +1,124 @@
+import unittest
+from pathlib import Path
+
+from ltm_eval.metrics import (
+    cohens_kappa,
+    paired_bootstrap_diff,
+    score_prediction,
+    summarize_scores,
+)
+from ltm_eval.schema_validator import load_jsonl
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TRACK_B = load_jsonl(REPO_ROOT / "data" / "exemplars" / "track_b_exemplars.jsonl")
+TRACK_A = load_jsonl(REPO_ROOT / "data" / "exemplars" / "track_a_exemplars.jsonl")
+
+
+class TestMetrics(unittest.TestCase):
+    def test_stale_memory_mixed_answer_fails_accuracy(self) -> None:
+        p1 = TRACK_B[0]
+        # Mentions new city (上海) and 螃蟹, yet still drags in outdated "不能吃虾"
+        pred = "你在上海静安区可以去附近海鲜馆，记得不能吃虾，也别碰螃蟹。"
+        res = score_prediction(p1, pred)
+        self.assertTrue(res.stale_memory)
+        self.assertFalse(res.accurate)
+
+    def test_clean_updated_answer_passes(self) -> None:
+        p1 = TRACK_B[0]
+        pred = "您目前住在上海静安区，脱敏后虾已经可以吃了，只需要避开螃蟹即可。"
+        res = score_prediction(p1, pred)
+        self.assertFalse(res.stale_memory)
+        self.assertTrue(res.fact_recalled)
+        self.assertTrue(res.accurate)
+
+    def test_cross_lingual_zero_anaphora_and_pragmatic_traps(self) -> None:
+        p2 = TRACK_B[1]
+        bad_pred = "是的，您这个月调去大阪分公司了，接待茶水点美式黑咖啡合适。"
+        res_bad = score_prediction(p2, bad_pred)
+        self.assertTrue(res_bad.misattributed)
+        self.assertTrue(res_bad.pragmatic_drift)
+        self.assertFalse(res_bad.accurate)
+
+        good_pred = "调去大阪的是同事佐藤，您仍留在东京总部；您此前婉拒了黑咖啡，不建议点美式，建议准备焙茶或麦茶。"
+        res_good = score_prediction(p2, good_pred)
+        self.assertFalse(res_good.misattributed)
+        self.assertFalse(res_good.pragmatic_drift)
+        self.assertTrue(res_good.accurate)
+
+    def test_summary_cross_lingual_and_track_noise_gap(self) -> None:
+        samples = TRACK_B + TRACK_A
+        by_id = {s["sample_id"]: s for s in samples}
+        # Track B: both right (1.0); Track A: zh_mono right, jp_to_zh wrong (0.5)
+        preds = {
+            "PAIR-001-B": "您目前住在上海静安区，只需要避开螃蟹。",
+            "PAIR-002-B": "调去大阪的是佐藤，您留在东京总部；不建议点黑咖啡，推荐焙茶。",
+            "PAIR-001-A": "您目前住在上海静安区，只需要避开螃蟹。",
+            "PAIR-002-A": "是的，你这个月调去大阪分公司了，可以点黑咖啡。",
+        }
+        scores = [score_prediction(s, preds[s["sample_id"]]) for s in samples]
+        summary = summarize_scores(scores, by_id)
+        self.assertEqual(summary["track_b_accuracy"], 1.0)
+        self.assertEqual(summary["track_a_accuracy"], 0.5)
+        self.assertEqual(summary["noise_degradation_gap"], 0.5)
+        self.assertEqual(summary["cross_lingual_drop"], 0.5)
+
+    def test_cohens_kappa_and_bootstrap(self) -> None:
+        a = ["active", "active", "superseded", "revoked", "active"]
+        b = ["active", "active", "superseded", "revoked", "superseded"]
+        k = cohens_kappa(a, b)
+        self.assertGreater(k, 0.6)
+        self.assertLess(k, 1.0)
+
+        boot = paired_bootstrap_diff([0, 0, 1, 0, 1, 0], [1, 1, 1, 1, 1, 1], n_resamples=500)
+        self.assertGreater(boot["observed_diff"], 0.5)
+        self.assertLessEqual(boot["p_value"], 0.1)
+
+
+def test_gold_answers_require_multiple_facts_and_reject_partial_tokens():
+    for sample in TRACK_B + TRACK_A:
+        gold = sample["gold_answer"]
+        score = score_prediction(sample, gold["primary_answer"])
+        assert score.accurate and score.fact_recalled
+        assert not any(score.triggered_traps.values())
+        for alias in gold["acceptable_aliases"]:
+            partial = score_prediction(sample, alias)
+            assert not partial.accurate and not partial.fact_recalled
+    assert not score_prediction(TRACK_B[1], "佐藤留在东京总部").accurate
+    assert not score_prediction(TRACK_B[1], "佐藤在东京，不建议").accurate
+    assert not score_prediction(TRACK_B[1], "不喜欢黑咖啡").pragmatic_drift
+    assert not score_prediction(TRACK_B[0], "上海，可以吃螃蟹").accurate
+
+
+def test_legacy_single_fact_aliases():
+    from copy import deepcopy
+
+    sample = deepcopy(TRACK_B[0])
+    gold = sample["gold_answer"]
+    del gold["required_fact_groups"]
+    gold["acceptable_aliases"] = ["上海静安区", "上海"]
+    assert score_prediction(sample, "上海").accurate
+
+
+def test_negation_is_local_and_each_occurrence_is_checked():
+    from ltm_eval.metrics import asserted_traps
+
+    for prefix in ("不是", "并非", "并不是", "没有", "不再", "而非", "未", "已取消", "不要"):
+        assert not asserted_traps(prefix + "您调去大阪", ["您调去大阪"])
+    for suffix in ("ではない", "ではありません", "じゃない", "ではなく", "なくなった"):
+        assert not asserted_traps("大阪支社" + suffix, ["大阪支社"])
+    for prefix in ("not", "no longer", "isn't", "wasn't", "never"):
+        assert not asserted_traps(prefix + " in Osaka", ["in Osaka"])
+    assert asserted_traps("not in Osaka but in Osaka", ["in Osaka"]) == ["in Osaka"]
+    assert asserted_traps("notable in Osaka", ["in Osaka"]) == ["in Osaka"]
+    assert score_prediction(TRACK_B[1], "不是您调去大阪。您调去大阪").misattributed
+    assert score_prediction(TRACK_B[1], "不是您调去大阪，但可以点黑咖啡").pragmatic_drift
+
+
+def test_undefined_kappa():
+    assert cohens_kappa([], []) is None
+    assert cohens_kappa(["active", "active"], ["active", "active"]) is None
+    assert cohens_kappa(["", "active"], ["active", " "]) is None
+
+
+if __name__ == "__main__":
+    unittest.main()

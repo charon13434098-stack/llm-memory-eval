@@ -1,0 +1,25 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+.DS_Store
+.env
+
+# Downloaded raw upstream corpora (fetched reproducibly via scripts; not committed raw)
+data/raw_sources/*
+!data/raw_sources/.gitkeep
+!data/raw_sources/README.md
+
+# Local annotation and experiment data
+outputs/cache/
+outputs/annotation/
+outputs/runs/
+outputs/evaluation/
+
+# Track exemplars_preview.csv and the reproducible HTML, Markdown and JSON demo.
+# Excel embeds timestamps. The fallback CSV tables depend on installed extras.
+outputs/demo_report/*.xlsx
+outputs/demo_report/evaluation_csv/

@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Memory Lab · 人工标注</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f3f5f6;
+      color: #192f39;
+      font:
+        15px/1.65 system-ui,
+        "PingFang SC",
+        "Hiragino Sans",
+        sans-serif;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    header {
+      background: #132f3c;
+      padding: 17px 4%;
+      color: white;
+      justify-content: space-between;
+    }
+    header b {
+      letter-spacing: 0.08em;
+    }
+    main {
+      max-width: 1540px;
+      padding: 24px 4%;
+      margin: auto;
+    }
+    button,
+    a,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      border-radius: 7px;
+      border: 1px solid #cbd6db;
+      background: white;
+      padding: 7px 12px;
+      color: inherit;
+    }
+    button,
+    a {
+      cursor: pointer;
+      background: #fff;
+      color: #164f55;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    button:hover,
+    a:hover {
+      background: #e2f2ef;
+    }
+    .primary {
+      background: #006e66;
+      color: #fff;
+      border-color: #006e66;
+    }
+    .primary:hover {
+      background: #185658;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 5px 0 12px;
+    }
+    h1 {
+      font-size: 26px;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    small,
+    .muted {
+      color: #56707d;
+    }
+    small {
+      display: block;
+      font-weight: 600;
+    }
+    section,
+    article,
+    details {
+      background: white;
+      border-radius: 11px;
+      padding: 16px 20px;
+      margin: 12px 0;
+      border: 1px solid #dce3e7;
+      min-width: 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font:
+        14px/1.6 ui-monospace,
+        monospace;
+    }
+    .pair,
+    .fields {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fields {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    }
+    .turn {
+      border-left: 4px solid #e8eef1;
+      margin: 9px 0;
+      padding: 8px 12px;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+    }
+    .probe {
+      background: #fff6de;
+    }
+    .evidence {
+      border-color: #008577;
+    }
+    .query {
+      background: #e5f4f3;
+      padding: 12px;
+      border-radius: 7px;
+    }
+    .problem {
+      color: #a2381c;
+      white-space: pre-wrap;
+    }
+    .warn {
+      background: #ffebca;
+      color: #803717;
+    }
+    .ok {
+      color: #006e66;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      min-width: 0;
+    }
+    input,
+    textarea,
+    label select {
+      width: 100%;
+      font-weight: 400;
+      display: block;
+    }
+    textarea {
+      min-height: 78px;
+      resize: vertical;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 14px;
+    }
+    td,
+    th {
+      border-bottom: 1px solid #dae4e8;
+      padding: 9px;
+      text-align: left;
+    }
+    td input {
+      min-width: 160px;
+    }
+    progress {
+      width: 68px;
+      accent-color: #007d71;
+    }
+    .scroll {
+      overflow: auto;
+    }
+    dialog {
+      padding: 22px;
+      border: 0;
+      border-radius: 15px;
+      width: min(1000px, 96vw);
+      color: inherit;
+      background: #f6f8fa;
+    }
+    dialog::backdrop {
+      background: #102e3c99;
+    }
+    #rules {
+      width: min(570px, 96vw);
+      margin-right: 0;
+      max-height: 100%;
+      height: 100%;
+      border-radius: 0;
+    }
+    #feedback {
+      max-height: 22vh;
+      overflow: auto;
+      overflow-wrap: anywhere;
+    }
+    .bar {
+      position: sticky;
+      bottom: 0;
+      background: #f6f8fa;
+      padding: 12px 0;
+      z-index: 1;
+    }
+    #notice {
+      position: fixed;
+      top: 12px;
+      right: 5%;
+      padding: 10px 18px;
+      background: #9d381b;
+      color: white;
+      border-radius: 8px;
+      z-index: 3;
+    }
+    #notice:empty {
+      display: none;
+    }
+    @media (max-width: 760px) {
+      .pair {
+        display: block;
+      }
+      main {
+        padding: 16px;
+      }
+      section,
+      article,
+      details {
+        padding: 12px;
+      }
+    }
+  </style>
+  <header>
+    <b>MEMORY LAB　/　零蒸馏标注</b>
+    <nav id="nav"></nav>
+  </header>
+  <main id="main"></main>
+  <div id="notice" role="alert"></div>
+  <dialog id="editor"></dialog>
+  <dialog id="rules"></dialog>
+  <script>
+    "use strict";
+    const $ = (s) => document.querySelector(s),
+      main = $("#main"),
+      editor = $("#editor"),
+      blind = location.pathname === "/blind";
+    const esc = (x) =>
+      String(x ?? "").replace(
+        /[&<>"']/g,
+        (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+      );
+    const pretty = (x) => esc(JSON.stringify(x, null, 2)),
+      tracks = ["track_b", "track_a"],
+      names = ["entity", "status", "abstain"];
+    let state,
+      pid,
+      drafts,
+      iaa,
+      seq = 0,
+      timer,
+      dirty = false;
+    function fail(e) {
+      const node = editor.open ? $("#feedback") : $("#notice");
+      if (node) node.textContent = e.message;
+    }
+    window.addEventListener("unhandledrejection", (e) => fail(e.reason));
+    window.onbeforeunload = (e) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    async function api(path, data) {
+      const r = await fetch(
+        "/api/" + path,
+        data
+          ? {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            }
+          : {},
+      );
+      const v = await r.json();
+      if (!r.ok) throw Error(v.error || v.errors.join("\n"));
+      return v;
+    }
+    function options(list, value) {
+      return list
+        .map(
+          (v) =>
+            "<option " +
+            (v === value ? "selected" : "") +
+            ' value="' +
+            esc(v) +
+            '">' +
+            esc(v) +
+            "</option>",
+        )
+        .join("");
+    }
+    function validation(v) {
+      return (
+        '<div class="problem">' +
+        v.errors.map(esc).join("<br>") +
+        '</div><div class="warn">' +
+        v.warnings.map(esc).join("<br>") +
+        "</div>" +
+        (v.ok ? '<span class="ok">单条与现有镜像校验通过</span>' : "")
+      );
+    }
+    function historyView(s) {
+      if (!s?.sessions) return "未找到样本";
+      const ev = s.gold_answer?.required_evidence_turns || [];
+      return (
+        '<p class="query">' +
+        esc(s.query?.timestamp) +
+        "　" +
+        esc(s.query?.text) +
+        "</p>" +
+        s.sessions
+          .map(
+            (session) =>
+              "<h3>" +
+              esc(session.session_id) +
+              "　" +
+              esc(session.timestamp) +
+              "</h3>" +
+              session.turns
+                .map((t) => {
+                  const evidence = ev.includes(t.turn_id);
+                  return (
+                    '<div class="turn ' +
+                    (t.is_probe ? "probe " : "") +
+                    (evidence ? "evidence" : "") +
+                    '"><small>' +
+                    esc(t.turn_id) +
+                    " · " +
+                    esc(t.role) +
+                    (t.is_probe ? " · 探针" : "") +
+                    (evidence ? " · 必需证据" : "") +
+                    "</small>" +
+                    esc(t.text) +
+                    "</div>"
+                  );
+                })
+                .join(""),
+          )
+          .join("")
+      );
+    }
+    async function rules() {
+      const rows = await api("rules");
+      $("#rules").innerHTML =
+        "<button onclick=\"this.closest('dialog').close()\">关闭</button><h2>灰区判例 · " +
+        rows.length +
+        "</h2>" +
+        rows
+          .map(
+            ([id, q, a, r]) =>
+              "<article><small>" +
+              esc(id) +
+              "</small>" +
+              esc(q) +
+              "<p><b>" +
+              esc(a) +
+              "</b></p>" +
+              esc(r) +
+              "</article>",
+          )
+          .join("");
+      $("#rules").showModal();
+    }
+    function quota(q) {
+      const langs = [...new Set(q.cells.map((c) => c.language_track))];
+      return (
+        "<details open><summary>配额进度　" +
+        q.pairs +
+        " / " +
+        q.total_pairs +
+        " 对　·　" +
+        q.items +
+        " / " +
+        q.total_items +
+        ' 条</summary><div class="scroll"><table><tr><th>维度</th>' +
+        langs.map((l) => "<th>" + esc(l) + "</th>").join("") +
+        "</tr>" +
+        [...new Set(q.cells.map((c) => c.dimension))]
+          .map(
+            (d) =>
+              "<tr><td>" +
+              esc(d) +
+              "</td>" +
+              langs
+                .map((l) => {
+                  const c = q.cells.find((c) => c.dimension === d && c.language_track === l);
+                  return (
+                    "<td>" +
+                    (c
+                      ? ["a", "b"]
+                          .map(
+                            (t) =>
+                              t.toUpperCase() +
+                              ' <progress max="' +
+                              (c.target || 1) +
+                              '" value="' +
+                              c["track_" + t] +
+                              '"></progress> ' +
+                              c["track_" + t] +
+                              "/" +
+                              c.target,
+                          )
+                          .join("<br>")
+                      : "—") +
+                    "</td>"
+                  );
+                })
+                .join("") +
+              "</tr>",
+          )
+          .join("") +
+        "</table></div></details>"
+      );
+    }
+    function sample(track) {
+      return state[track].find((s) => s.pair_id === pid);
+    }
+    function pair() {
+      $("#pair").innerHTML = tracks
+        .map((t) => {
+          const s = sample(t);
+          let html = "<article><h2>" + esc(s?.sample_id || t) + "</h2>";
+          if (s)
+            try {
+              html +=
+                "<small>" +
+                esc(s.dimension) +
+                " · " +
+                esc(s.language_track) +
+                "</small><details><summary>来源与授权 · " +
+                esc(
+                  s.provenance.upstream_sources.map((u) => u.dataset + " " + u.license).join(", ") ||
+                    "人工原创",
+                ) +
+                "</summary><pre>" +
+                pretty(s.provenance) +
+                "</pre></details>" +
+                historyView(s) +
+                "<details><summary>金标与账本</summary><pre>" +
+                pretty(s.gold_answer) +
+                "\n" +
+                pretty(s.gold_memory_ledger) +
+                "</pre></details>";
+            } catch {
+              html += "<pre>" + pretty(s) + "</pre>";
+            }
+          return html + (s ? "" : "待补充") + "</article>";
+        })
+        .join("");
+      $("#graft").disabled = !sample("track_b");
+      $("#edit").disabled = !pid;
+    }
+    async function explore() {
+      if (dirty && !confirm("放弃未保存的标签？")) return;
+      dirty = false;
+      state = await api("state");
+      $("#notice").textContent = "";
+      const ids = [...new Set(tracks.flatMap((t) => state[t].map((s) => s.pair_id)))].sort();
+      if (!ids.includes(pid)) pid = ids[0];
+      main.innerHTML =
+        "<h1>配对浏览</h1>" +
+        validation(state.validation) +
+        quota(state.quota) +
+        '<div class="row"><select aria-label="配对" id="ids">' +
+        options(ids, pid) +
+        '</select><button id="edit" onclick="edit()">编辑配对</button><button onclick="edit(true)">新建样本</button><button id="graft" class="primary" onclick="graft()">嫁接 Track A</button><span class="muted">浅黄为探针，绿线为必需证据</span></div><div id="pair" class="pair"></div>';
+      $("#ids").onchange = (e) => {
+        pid = e.target.value;
+        pair();
+      };
+      pair();
+    }
+    function empty(spec) {
+      if ("const" in spec) return spec.const;
+      if (spec.type === "object")
+        return Object.fromEntries(spec.required.map((k) => [k, empty(spec.properties[k])]));
+      if (spec.type === "array")
+        return Array.from({ length: spec.minItems || 0 }, () => empty(spec.items));
+      if (Array.isArray(spec.type)) return null;
+      return spec.enum?.[0] ?? (spec.type === "boolean" ? false : spec.type === "number" ? 1 : "");
+    }
+    function blank(t, id) {
+      const s = empty(state.schema);
+      s.pair_id = id;
+      s.data_track = t;
+      s.provenance.review_status = "draft";
+      s.provenance.construction_method =
+        t === "track_a" ? "human_corpus_grafted" : "human_authored_concise";
+      return s;
+    }
+    function field(parent, k, spec, box, locked = false) {
+      if (
+        spec.type === "object" &&
+        (!parent[k] || typeof parent[k] !== "object" || Array.isArray(parent[k]))
+      )
+        parent[k] = empty(spec);
+      if (spec.type === "array" && !Array.isArray(parent[k])) parent[k] = empty(spec);
+      const v = parent[k],
+        el = document.createElement(["object", "array"].includes(spec.type) ? "details" : "label");
+      box.append(el);
+      if (spec.type === "object" || spec.type === "array") {
+        el.innerHTML = "<summary>" + esc(k) + (Array.isArray(v) ? " · " + v.length : "") + "</summary>";
+        const draw = () => {
+          while (el.children.length > 1) el.lastChild.remove();
+          if (spec.type === "object") {
+            const grid = document.createElement("div");
+            grid.className = "fields";
+            el.append(grid);
+            for (const [key, sub] of Object.entries(spec.properties)) {
+              if (key === "sample_id") continue;
+              if (!spec.required.includes(key)) {
+                const toggle = document.createElement("button");
+                toggle.textContent = (key in v ? "移除 " : "添加 ") + key;
+                toggle.onclick = () => {
+                  if (key in v) delete v[key];
+                  else v[key] = empty(sub);
+                  draw();
+                  check();
+                };
+                el.append(toggle);
+                if (!(key in v)) continue;
+              }
+              field(
+                v,
+                key,
+                sub,
+                ["array", "object"].includes(sub.type) ? el : grid,
+                key === "data_track" ||
+                  key === "construction_method" ||
+                  (key === "pair_id" && !!parent.original_id),
+              );
+            }
+          } else {
+            v.forEach((item, i) => {
+              const part = document.createElement("div");
+              el.append(part);
+              field(v, i, spec.items, part);
+              const del = document.createElement("button");
+              del.textContent = "移除 " + (i + 1);
+              del.onclick = () => {
+                v.splice(i, 1);
+                draw();
+                check();
+              };
+              part.append(del);
+            });
+            const add = document.createElement("button");
+            add.textContent = "+ 添加";
+            add.onclick = () => {
+              v.push(empty(spec.items));
+              draw();
+              check();
+            };
+            el.append(add);
+            el.firstChild.textContent = k + " · " + v.length;
+          }
+        };
+        draw();
+        return;
+      }
+      el.textContent = k;
+      const vals = spec.enum || (spec.type === "boolean" ? ["true", "false"] : null);
+      const input = document.createElement(
+        vals
+          ? "select"
+          : ["text", "rationale", "sanitization_notes", "primary_answer"].includes(k)
+            ? "textarea"
+            : "input",
+      );
+      if (vals) input.innerHTML = options(vals, String(v));
+      if (spec.type === "number") input.type = "number";
+      input.value = v ?? "";
+      input.disabled = locked || "const" in spec;
+      input.oninput = () => {
+        parent[k] =
+          spec.type === "boolean"
+            ? input.value === "true"
+            : spec.type === "number"
+              ? Number(input.value)
+              : Array.isArray(spec.type) && !input.value
+                ? null
+                : input.value;
+        check();
+      };
+      el.append(input);
+    }
+    function payload() {
+      for (const { sample: s } of drafts)
+        s.sample_id = s.pair_id + "-" + s.data_track.at(-1).toUpperCase();
+      return { samples: drafts, revision: state.revision, allow_pending: !!$("#pending")?.checked };
+    }
+    function check() {
+      const n = ++seq;
+      clearTimeout(timer);
+      $("#save").disabled = true;
+      timer = setTimeout(async () => {
+        const v = await api("validate", payload());
+        if (n !== seq || !$("#save")) return;
+        $("#feedback").innerHTML = validation(v);
+        $("#save").disabled = !v.ok;
+      }, 250);
+    }
+    function edit(create = false, grafted = null, track = "track_b") {
+      drafts = create
+        ? [{ sample: blank(track, pid && !sample(track) ? pid : "") }]
+        : tracks
+            .map((t) => ({
+              original_id: sample(t)?.sample_id,
+              sample: structuredClone(t === "track_a" && grafted ? grafted : sample(t)),
+            }))
+            .filter((x) => x.sample);
+      editor.innerHTML =
+        '<div class="row"><h2>人工标注</h2>' +
+        (create ? '<select id="newTrack">' + options(tracks, track) + "</select>" : "") +
+        '<button onclick="rules()">判例</button></div><p>仅录入人工探针与经授权的人类对话。请核对来源、证据编号和耗时。样本 ID 按配对与轨道自动填写。</p><div id="forms"></div><div class="bar"><div id="feedback" role="status"></div><button onclick="editor.close()">取消</button> <button class="primary" id="save" disabled>保存</button></div>';
+      if (drafts.length === 1) {
+        $("#forms").insertAdjacentHTML("beforebegin",
+          '<label><input id="pending" type="checkbox">允许暂存缺少镜像的单侧样本</label>');
+        $("#pending").onchange = check;
+      }
+      if (create) $("#newTrack").onchange = (e) => edit(true, null, e.target.value);
+      for (const d of drafts) {
+        field(d, "sample", state.schema, $("#forms"));
+        const root = $("#forms").lastChild;
+        root.open = true;
+        root.firstChild.textContent = d.sample.data_track;
+      }
+      $("#save").onclick = async () => {
+        await api("save", payload());
+        pid = drafts[0].sample.pair_id;
+        editor.close();
+        await explore();
+      };
+      if (!editor.open) editor.showModal();
+      editor.scrollTop = 0;
+      check();
+    }
+    function graft() {
+      editor.innerHTML =
+        "<h2>嫁接 Track A · " +
+        esc(pid) +
+        '</h2><p>从本地语料粘贴人工对话。每行以 user: 或 assistant: 开头。请逐句排除事实冲突与个人信息。</p><div class="fields"><label>来源<select id="source">' +
+        options(Object.keys(state.sources)) +
+        '</select></label><label>对话 ID（逗号分隔）<input id="dialogues"></label><label>标注员<input id="author"></label><label>耗时（分钟）<input type="number" id="minutes" min="1"></label></div><label>净化记录<textarea id="notes"></textarea></label>' +
+        ["before", "between"]
+          .map(
+            (p, i) =>
+              "<label>" +
+              (i ? "首场之后" : "首场之前") +
+              '<input type="date" id="' +
+              p +
+              'Date"><textarea id="' +
+              p +
+              '"></textarea></label>',
+          )
+          .join("") +
+        '<div class="problem" id="feedback"></div><button onclick="editor.close()">取消</button> <button id="build" class="primary">预览并编辑</button>';
+      $("#build").onclick = async () => {
+        const dataset = $("#source").value;
+        const snippets = ["before", "between"]
+          .filter((p) => $("#" + p).value.trim())
+          .map((position) => ({
+            position,
+            timestamp: $("#" + position + "Date").value,
+            turns: $("#" + position)
+              .value.trim()
+              .split(/\n+/)
+              .map((line) => {
+                const m = line.match(/^(user|assistant)[:：]\s*(.+)$/);
+                if (!m) throw Error("请核对角色前缀");
+                return { role: m[1], text: m[2] };
+              }),
+          }));
+        const v = await api("graft", {
+          sample_id: sample("track_b").sample_id,
+          minutes: Number($("#minutes").value),
+          annotator_id: $("#author").value,
+          snippets,
+          source: {
+            dataset,
+            license: state.sources[dataset],
+            dialogue_ids: $("#dialogues")
+              .value.split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+            sanitization_notes: $("#notes").value,
+          },
+        });
+        if (!v.validation.ok) {
+          $("#feedback").innerHTML = validation(v.validation);
+          return;
+        }
+        if (!sample("track_a") || confirm("已有 Track A，继续后请核对替换内容。保存前不会写入。"))
+          edit(false, v.sample);
+      };
+      editor.showModal();
+    }
+    function label(k, v = "") {
+      return k.endsWith("abstain")
+        ? '<select name="' + k + '">' + options(["", "true", "false"], v) + "</select>"
+        : '<input name="' + k + '" value="' + esc(v) + '">';
+    }
+    async function annotate() {
+      const { tasks, revision } = await api("blind");
+      $("#notice").textContent = "";
+      const pending = tasks.findIndex((t) => !t.completed);
+      main.innerHTML =
+        '<h1>独立盲标</h1><p>请独立判断主体、状态与是否应拒答。保存仅更新第二轮标签。</p>' +
+        (pending < 0 ? '<article role="status" class="ok">' +
+          (tasks.length ? "全部盲标任务已完成" : "暂无盲标任务") + "</article>" : "") +
+        '<select aria-label="样本" id="task">' +
+        tasks.map((t) => "<option>" + esc(t.sample_id) + (t.completed ? " · 已完成" : " · 待标") + "</option>").join("") +
+        '</select><span id="saved"></span><div id="taskView"></div>';
+      function load(reopen = false) {
+        const t = tasks[$("#task").selectedIndex];
+        if (!t) return;
+        if (t.completed && !reopen) {
+          $("#taskView").innerHTML = '<p>此任务已完成。</p><button id="reopen">重新编辑</button>';
+          $("#reopen").onclick = () => {
+            if (confirm("重新编辑 " + t.sample_id + "？提交后将覆盖原盲标。")) load(true);
+          };
+          return;
+        }
+        $("#taskView").innerHTML =
+          "<article>" +
+          historyView(t) +
+          '</article><form><div class="fields">' +
+          names.map((n) => "<label>" + n + label("annotator_2_" + n) + "</label>").join("") +
+          '</div><button class="primary" ' +
+          (!t.query ? "disabled" : "") +
+          ">提交盲标</button></form>";
+        $("form").onsubmit = async (e) => {
+          e.preventDefault();
+          await api("blind", {
+            revision,
+            rows: [{ sample_id: t.sample_id, reopen, ...Object.fromEntries(new FormData(e.target)) }],
+          });
+          await annotate();
+          $("#saved").textContent = "　已保存 " + t.sample_id;
+        };
+      }
+      $("#task").selectedIndex = Math.max(0, pending);
+      $("#task").onchange = () => load();
+      load();
+    }
+    function stats(v) {
+      $("#stats").innerHTML = names
+        .map(
+          (k) =>
+            "<strong>" + k + " κ　" + (v[k + "_kappa"] ?? "—") + "　(n=" + v.eligible_pairs[k] + "，原始一致率 " + (v.observed_agreement[k] ?? "—") + ")</strong>",
+        )
+        .join("");
+      document.querySelectorAll("tbody tr").forEach((tr, i) => {
+        const dif = v.disagreements[iaa.rows[i].sample_id] || [];
+        tr.firstChild.textContent = iaa.rows[i].sample_id + " " + dif.join(" / ");
+        tr.querySelectorAll("td").forEach((td) =>
+          td.classList.toggle("warn", dif.includes(td.dataset.name)),
+        );
+      });
+    }
+    async function audit() {
+      if (dirty) return;
+      iaa = await api("iaa");
+      $("#notice").textContent = "";
+      const keys = names
+        .flatMap((n) => [1, 2].map((i) => "annotator_" + i + "_" + n))
+        .concat("adjudication_notes");
+      main.innerHTML =
+        '<h1>一致性与裁决</h1><p>按字段排除空标签。模板示例仅供流程检查，不能作为独立复标结果。</p><section class="row" id="stats"></section><article class="scroll"><table><thead><tr><th>样本 / 分歧</th>' +
+        keys.map((k) => "<th>" + k + "</th>").join("") +
+        "</tr></thead><tbody>" +
+        iaa.rows
+          .map(
+            (r, i) =>
+              "<tr><td></td>" +
+              keys
+                .map((k) => '<td data-name="' + k.split("_").at(-1) + '">' + label(k, r[k]) + "</td>")
+                .join("") +
+              "</tr>",
+          )
+          .join("") +
+        '</tbody></table></article><button class="primary" id="saveIaa">保存 CSV</button> <span id="saved"></span>';
+      stats(iaa);
+      $("tbody").oninput = (e) => {
+        dirty = true;
+        $("#saved").textContent = "未保存";
+        const n = ++seq;
+        iaa.rows[e.target.closest("tr").sectionRowIndex][e.target.name] = e.target.value;
+        clearTimeout(timer);
+        timer = setTimeout(async () => {
+          const v = await api("iaa/preview", iaa);
+          if (n === seq && $("#stats")) stats(v);
+        }, 200);
+      };
+      $("#saveIaa").onclick = async () => {
+        ++seq;
+        clearTimeout(timer);
+        await api("iaa", iaa);
+        dirty = false;
+        await audit();
+        $("#saved").textContent = "已保存";
+      };
+    }
+    if (blind) annotate();
+    else {
+      $("#nav").innerHTML =
+        '<button onclick="explore()">配对与配额</button><a href="/blind" target="_blank" rel="noopener">独立盲标</a><button onclick="audit()">一致性</button><button onclick="rules()">灰区判例</button>';
+      explore();
+    }
+  </script>
+</html>

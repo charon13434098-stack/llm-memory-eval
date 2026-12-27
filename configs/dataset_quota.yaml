@@ -1,0 +1,58 @@
+# Target 48-Pair (96-Item) Orthogonal Quota Specification
+# Every pair_id (PAIR-001 .. PAIR-048) appears once in track_b (handcrafted concise)
+# and once in track_a (grafted into compliant open-source human dialogue).
+
+benchmark_name: "Zero-Distill Matched-Pair LTM Benchmark (ZH / JP)"
+total_pairs: 48
+total_items: 96
+
+data_tracks:
+  track_b:
+    label: "Handcrafted Concise (Pure Human Minimal-Pair)"
+    target_count: 48
+    target_tokens_range: [500, 1000]
+  track_a:
+    label: "Open-Source Human Haystack Grafted (DuLeMon + RealPersonaChat)"
+    target_count: 48
+    target_tokens_range: [1800, 3800]
+
+# Orthogonal matrix: 4 dimensions x 4 language tracks = 48 pairs
+quota_matrix:
+  identity_attribution:
+    total_pairs: 12
+    by_language:
+      zh_mono: 5
+      jp_to_zh: 3
+      zh_to_jp: 2
+      jp_mono: 2
+  temporal_conflict:
+    total_pairs: 12
+    by_language:
+      zh_mono: 5
+      jp_to_zh: 2
+      zh_to_jp: 3
+      jp_mono: 2
+  boundary_abstention:
+    total_pairs: 12
+    by_language:
+      zh_mono: 5
+      jp_to_zh: 3
+      zh_to_jp: 2
+      jp_mono: 2
+  cross_session_reasoning:
+    total_pairs: 12
+    by_language:
+      zh_mono: 5
+      jp_to_zh: 2
+      zh_to_jp: 3
+      jp_mono: 2
+
+language_totals:
+  zh_mono: 20
+  jp_to_zh: 10
+  zh_to_jp: 10
+  jp_mono: 8
+
+iaa_audit:
+  blind_reannotation_pairs: 10   # 20 items across both tracks (or 20 pairs)
+  target_cohens_kappa: 0.80
