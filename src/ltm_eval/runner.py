@@ -14,6 +14,7 @@ import os
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -75,6 +76,54 @@ def call_openai_compatible_chat(
     raise RuntimeError(f"API call failed after {max_retries} retries: {last_err}")
 
 
+def predict_sample(
+    sample: dict[str, Any],
+    strategy_name: str,
+    strategy_cfg: dict[str, Any],
+    model: str,
+    chat: Callable[..., dict[str, Any]],
+) -> dict[str, Any]:
+    """Run the same history-only protocol with a local or remote chat backend."""
+    mode = strategy_cfg["mode"]
+    transcript = format_history_transcript(sample)
+    q = sample["query"]
+    query_block = f"当前日期：{q['timestamp']}\n用户当前问题：{q['text']}"
+
+    extracted_memory: str | None = None
+    extract_usage: dict[str, Any] = {}
+    if mode == "two_stage":
+        ext_resp = chat(
+            system_prompt=strategy_cfg["extract_system_prompt"],
+            user_prompt=f"以下是多轮历史对话：\n\n{transcript}",
+            temperature=0.0,
+            max_tokens=1200,
+        )
+        extracted_memory = ext_resp["content"]
+        extract_usage = ext_resp["usage"]
+        qa_user_prompt = f"以下是提取出的长期记忆：\n\n{extracted_memory}\n\n{query_block}"
+    else:
+        qa_user_prompt = f"以下是多轮历史对话：\n\n{transcript}\n\n{query_block}"
+
+    qa_resp = chat(
+        system_prompt=strategy_cfg["qa_system_prompt"],
+        user_prompt=qa_user_prompt,
+        temperature=0.0,
+        max_tokens=600,
+    )
+
+    return {
+        "sample_id": sample["sample_id"],
+        "pair_id": sample["pair_id"],
+        "data_track": sample["data_track"],
+        "model": model,
+        "strategy": strategy_name,
+        "extracted_memory": extracted_memory,
+        "prediction": qa_resp["content"],
+        "extract_usage": extract_usage,
+        "qa_usage": qa_resp["usage"],
+    }
+
+
 def run_strategy_on_dataset(
     *,
     samples: list[dict[str, Any]],
@@ -100,7 +149,11 @@ def run_strategy_on_dataset(
                     row = json.loads(line)
                     completed.add((row.get("model"), row.get("strategy"), row["sample_id"]))
 
-    mode = strategy_cfg["mode"]
+    def chat(**kwargs: Any) -> dict[str, Any]:
+        return call_openai_compatible_chat(
+            base_url=base_url, api_key=api_key, model=model, **kwargs
+        )
+
     with output_jsonl.open("a", encoding="utf-8") as out_fh:
         for sample in samples:
             sid = sample["sample_id"]
@@ -108,49 +161,7 @@ def run_strategy_on_dataset(
             if key in completed:
                 continue
 
-            transcript = format_history_transcript(sample)
-            q = sample["query"]
-            query_block = f"当前日期：{q['timestamp']}\n用户当前问题：{q['text']}"
-
-            extracted_memory: str | None = None
-            extract_usage: dict[str, Any] = {}
-            if mode == "two_stage":
-                ext_resp = call_openai_compatible_chat(
-                    base_url=base_url,
-                    api_key=api_key,
-                    model=model,
-                    system_prompt=strategy_cfg["extract_system_prompt"],
-                    user_prompt=f"以下是多轮历史对话：\n\n{transcript}",
-                    temperature=0.0,
-                    max_tokens=1200,
-                )
-                extracted_memory = ext_resp["content"]
-                extract_usage = ext_resp["usage"]
-                qa_user_prompt = f"以下是提取出的长期记忆：\n\n{extracted_memory}\n\n{query_block}"
-            else:
-                qa_user_prompt = f"以下是多轮历史对话：\n\n{transcript}\n\n{query_block}"
-
-            qa_resp = call_openai_compatible_chat(
-                base_url=base_url,
-                api_key=api_key,
-                model=model,
-                system_prompt=strategy_cfg["qa_system_prompt"],
-                user_prompt=qa_user_prompt,
-                temperature=0.0,
-                max_tokens=600,
-            )
-
-            record = {
-                "sample_id": sid,
-                "pair_id": sample["pair_id"],
-                "data_track": sample["data_track"],
-                "model": model,
-                "strategy": strategy_name,
-                "extracted_memory": extracted_memory,
-                "prediction": qa_resp["content"],
-                "extract_usage": extract_usage,
-                "qa_usage": qa_resp["usage"],
-            }
+            record = predict_sample(sample, strategy_name, strategy_cfg, model, chat)
             out_fh.write(json.dumps(record, ensure_ascii=False) + "\n")
             out_fh.flush()
             completed.add(key)

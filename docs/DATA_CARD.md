@@ -1,15 +1,17 @@
-# Data Card & Zero-Distillation Compliance Audit
+# Data Card and Collection Protocol
 
 **Dataset Name**: Zero-Distill Matched-Pair LTM Benchmark (`ZH` / `JA` / `ZH↔JA`)  
 **Target Scale**: 48 Matched Pairs = **96 Evaluation Items** (48 Track B + 48 Track A)  
 **Version**: v0.1 (Schema + Exemplar Release)  
-**Data License**: `CC-BY-SA-4.0` (compatible with upstream `RealPersonaChat` `CC-BY-SA-4.0` and `DuLeMon` `Apache-2.0`)
+**Scope.** The 48-pair specification below is a collection target. The four sample records are development fixtures. Their embedded author, timing and review fields are declarations without independent verification. Do not count them as completed human annotation, use them to estimate labor costs, or report them as a certified non-synthetic dataset.
+
+The [offline study](index.html) runs these fixtures as a separate diagnostic. Its speaker test draws a different sample from two existing corpora, with labels mechanically derived from the original speaker IDs. It does not contribute to the 48-pair target. The page retains short source quotations, conversation coordinates and trial outputs. The source archives and model weights are not bundled.
 
 ---
 
 ## 1. Zero-Distillation Methodology Statement（零蒸馏声明）
 
-To prevent synthetic distribution collapse, circular LLM-evaluating-LLM bias, and upstream Terms-of-Service risks, this dataset enforces three hard provenance invariants (checked automatically by `src/ltm_eval/schema_validator.py`):
+The following requirements apply to formal data collection. The validator checks fields, references and rule consistency. Human authorship, permissions and independent review require separate records.
 
 1. **`distillation_free: true`**: Zero outputs from frontier LLMs (GPT-4/o, Claude, Gemini, etc.) are used as dialogue turns, memory gold labels, or ground-truth answers.
 2. **`llm_generated_dialogue: false`**: All dialogue turns originate either from **100% human-authored minimal-pair scripts** (Track B) or **human-collected open-source dialogue corpora + human-authored memory probes** (Track A).
@@ -23,11 +25,11 @@ Before constructing **Track A** (open-source human dialogue haystack grafting), 
 
 | Candidate Corpus | Language | Data Origin | Audited License | Audit Decision | Rationale & Handling |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **DuLeMon** (`PaddlePaddle/Research`, ACL 2022 Findings) | Chinese (`zh`) | Human-crowdsourced multi-session persona chats (`self/` split, 23,000+ dialogues) | **Apache-2.0** | **APPROVED** | Permissive OSS license allowing adaptation, cleaning (detokenization of CJK spacing), and attribution. Selected `self/test.json` (brand-neutral `p1`/`p2` chats without assistant brand strings like "小度"). |
-| **RealPersonaChat** (`nu-dialogue/real-persona-chat`, Nagoya University) | Japanese (`ja`) | Real human-to-human persona conversations (1,000 dialogues, 30 turns/dialogue, UTF-8 JSON with ISO timestamps) | **CC-BY-SA-4.0** | **APPROVED** | Explicitly permits sharing and adaptation under attribution + share-alike. Derived Track A items adopt `CC-BY-SA-4.0` and preserve upstream `dialogue_id` provenance. |
-| **NTT Japanese Long-Term Chat — JMSC / LAC** (`nttcslab/japanese-long-term-chat`, LREC-COLING 2024) | Japanese (`ja`) | Real human multi-session & 3-week async Japanese chats (`cp932` TSV) | **NTT Proprietary Evaluation License (`LICENSE.pdf`)** | **REJECTED (Excluded)** | Full-text review of `LICENSE.pdf` **Section 4(c)** reveals strict prohibitions against *(i) distributing or transferring to any third party* and *(iv) modifying or translating* the corpus. Excluded proactively to maintain 100% open-source redistribution compliance. |
+| **DuLeMon** (`PaddlePaddle/Research`, ACL 2022 Findings) | Chinese (`zh`) | Human-crowdsourced multi-session persona chats (`self/` split, 23,000+ dialogues) | [Apache-2.0 for the repository](https://raw.githubusercontent.com/PaddlePaddle/Research/master/LICENSE) | **Scope unconfirmed for external ZIP** | The [DuLeMon download](https://dialogue.bj.bcebos.com/Knover/DuLeMon.zip) contains no separate license file. Do not infer a grant to redistribute the complete dataset from the repository license alone. The study removes tokenization spaces in `self/test.json`. |
+| **RealPersonaChat** (`nu-dialogue/real-persona-chat`, Nagoya University) | Japanese (`ja`) | Real human-to-human persona conversations (13,583 released dialogues in [v1.0.0](https://github.com/nu-dialogue/real-persona-chat/archive/refs/tags/v1.0.0.zip), UTF-8 JSON with ISO timestamps) | **CC-BY-SA-4.0** | **APPROVED** | Explicitly permits sharing and adaptation under attribution + share-alike. Derived Track A items adopt `CC-BY-SA-4.0` and preserve upstream `dialogue_id` provenance. |
+| **NTT Japanese Long-Term Chat — JMSC / LAC** (`nttcslab/japanese-long-term-chat`, LREC-COLING 2024) | Japanese (`ja`) | Real human multi-session & 3-week async Japanese chats (`cp932` TSV) | **NTT Proprietary Evaluation License (`LICENSE.pdf`)** | **REJECTED (Excluded)** | Full-text review of `LICENSE.pdf` **Section 4(c)** reveals strict prohibitions against *(i) distributing or transferring to any third party* and *(iv) modifying or translating* the corpus. Excluded from both experiments. |
 
-> **Governance Principle**: Compliance auditing happens *before* ingestion, never retroactively. Rejecting a convenient corpus (`NTT JMSC/LAC`) in favor of a cleanly licensed alternative (`RealPersonaChat`, `CC-BY-SA-4.0`) ensures the repository can be publicly shared, reproduced, and audited without legal ambiguity.
+> **Attribution.** DuLeMon by Xu et al. and RealPersonaChat by Yamashita et al. are cited in the [repository references](../README.md#references). Japanese excerpts are selected and relabeled under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
 ---
 

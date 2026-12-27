@@ -6,8 +6,6 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Core Deps](https://img.shields.io/badge/core%20deps-stdlib%20only-2E7D32)](#quick-start)
-[![Tests](https://img.shields.io/badge/tests-60%20passed-brightgreen)](#quick-start)
-[![Zero Distillation](https://img.shields.io/badge/data-100%25%20zero--distillation-8A2BE2)](#experimental-design)
 [![License](https://img.shields.io/badge/license-MIT%20(code)%20%7C%20CC--BY--SA--4.0%20(data)-blue)](LICENSE)
 
 <p>
@@ -22,31 +20,47 @@
 
 </div>
 
-A **100% zero-distillation**, **matched-pair** evaluation benchmark, local human-annotation workbench, and deterministic analytics toolkit for LLM long-term memory across **Chinese (`ZH`)**, **Japanese (`JA`)**, and **Chinese–Japanese Cross-Lingual (`ZH↔JA`)** multi-session conversations.
+## [打开中日双语评测作品 · Offline case study](docs/index.html)
 
----
+下载或在本机打开 `docs/index.html` 即可交互回放，不需要服务、密钥或模型。GitHub 文件页显示源码。页面内的“原文核对”支持粘贴自有对话，输入仅在当前浏览器标签页处理。
+
+- **跨会话案例**　两对已有样例分别在 S0–S3 下运行，保留 16 条真实回答、提取记录及判分细节。3 条记录在提取或回答时达到输出上限，页面已标注。直接阅读含闲聊的日语对话时，模型误将佐藤的调职归到用户身上。中文案例也暴露了规则对同义表述的漏判。样例的人工来源及独立复标尚未证实，仅供诊断。
+- **说话人归属**　从 DuLeMon 和 RealPersonaChat 各抽取 64 段对话，每种语言均分到探索组和验证组。每段交换 A/B 标签后再次提问。探索组 64 段中有 34 段两次都答对，26 段只答对一次，4 段两次都错。26 段未改变选择的回答均为 B。每段按一对统计。这项逐字匹配测试独立于人工跨会话配额。
+- **复核规则验证**　只在交换标签后答案随之翻转时采用首答。新抽取的 64 段对话中，直接采用全部首答会答对 46 段。每段增加一次调用后，自动采用了 40 段，答对 37 段，保留项正确率为 92.5%，覆盖率为 62.5%。另 24 段须复核，未计入正确率。这些数字仅描述本次模型与提示下的说话人测试。
+- **复核方法**　运行 `python3 scripts/memory_study.py verify`，以仓库里的评分器重新计算页面内的结果。脚本不依赖云服务，原始输出嵌在页面中。旧版 `--demo-mock` 仅用于测试报告生成器。
+
+<details>
+<summary>复现实验 · Apple Silicon / Python 3.12</summary>
+
+在仓库根目录执行。仅复核归档分数时，使用上面的 verify 命令即可。完整复跑需单独下载模型与源语料。下例在临时目录运行，避免覆盖归档结果。
+
+```bash
+D="$(mktemp -d)"
+curl -fLsS https://dialogue.bj.bcebos.com/Knover/DuLeMon.zip -o "$D/source.zip"
+curl -fLsS https://github.com/nu-dialogue/real-persona-chat/archive/refs/tags/v1.0.0.zip -o "$D/ja.zip"
+python3 scripts/memory_study.py verify --folder "$D"
+uv venv --python 3.12 "$D/.venv"
+uv pip install --python "$D/.venv/bin/python" mlx-lm==0.32.2 mlx==0.33.0 transformers==5.27.1 tokenizers==0.23.3 pyyaml==6.0.5 numpy==2.5.5
+"$D/.venv/bin/hf" download mlx-community/Qwen3-1.7B-4bit --revision 3b1b1768f8f8cf8351c712464f906e86c2b8269e --local-dir "$D/model"
+HF_HUB_OFFLINE=1 "$D/.venv/bin/python" scripts/memory_study.py run --folder "$D"
+python3 scripts/memory_study.py build --folder "$D" --page "$D/index.html"
+python3 scripts/memory_study.py verify --folder "$D" --page "$D/index.html"
+```
+
+`verify --folder` 会校验两份语料压缩包的 SHA-256，并重建对话、引文、源标签和提示指纹。不同平台或依赖版本可能改变生成结果。归档页面是本次实测快照，复算分数本身不能证明模型输出的来源。数据集声明是正式采集要求，自动检查只能验证字段和引用的一致性。
+
+</details>
 
 ## Why This Exists
 
-Most long-term memory benchmarks synthesize multi-session dialogues with frontier LLMs and grade them with an LLM judge. That creates three structural blind spots:
-
-1. **Distillation & Compliance Contamination**: Synthetic dialogues introduce *LLMese* distribution shift and upstream licensing ambiguity.
-2. **Confounded Capability vs. Noise Failures**: A model failing on a 3,000-token transcript could be failing at *memory reasoning* (attribution, temporal update, abstention) or simply drowning in *conversational haystack noise*.
-3. **Non-Deterministic Evaluation**: LLM-as-a-Judge introduces self-preference bias, run-to-run variance, and hidden scoring regressions.
-
-**This repository solves all three** with:
-- Strictly **human-grounded, zero-distillation matched pairs** (**Track B** concise minimal pairs vs. **Track A** license-audited open-source human dialogue grafting) to measure context-noise degradation ($\Delta_{\text{noise}} = \text{Acc}_B - \text{Acc}_A$).
-- **Deterministic, negation-aware, multi-fact scoring** backed by exact two-sided McNemar tests and fixed-seed paired bootstrap intervals.
-- A **zero-dependency local annotation & blind IAA workbench** (`http.server` + single-page UI) and a **one-command HTML / Excel / Markdown / JSON report engine**.
-
----
+How can we tell a memory extraction failure from an answer error or a scoring error? This toolkit keeps the transcript, extracted memory, generated answer and deterministic checks separate. For the planned human-authored benchmark, each scenario has a concise version and a second version with conversational background. The local annotation workbench supports paired editing and blind re-annotation.
 
 ## Pipeline Overview
 
 ```mermaid
 flowchart LR
     B["Track B<br/>Pure Human Minimal Pairs<br/>(500–1k tokens)"] --> WB["Local Workbench<br/>(ltm-eval workbench)<br/>Mirror Validation · Quota · /blind IAA"]
-    A["Track A<br/>Audited Open-Source Haystacks<br/>DuLeMon + RealPersonaChat<br/>(1.8k–3.8k tokens)"] --> WB
+    A["Track A<br/>Background conversations<br/>DuLeMon + RealPersonaChat<br/>(1.8k–3.8k tokens)"] --> WB
     WB --> VAL["Strict Shared Validator<br/>Schema · Zero-Distill · Mirror · Gold Self-Test"]
     VAL --> RUN["Controlled Runner<br/>S0 · S1 · S2 · S3<br/>(temp = 0.0, resumable)"]
     RUN --> REP["Report Engine<br/>(ltm-eval report)<br/>Deterministic Scorer · McNemar · Bootstrap"]
@@ -59,11 +73,11 @@ flowchart LR
 
 | # | Deliverable | Repository Artifacts | Status |
 | :-: | :--- | :--- | :--- |
-| **1** | **Memory 评测数据集（48 对 / 96 条）** | [`data/exemplars/`](data/exemplars/) · [`schemas/memory_sample.schema.json`](schemas/memory_sample.schema.json) · [`docs/DATA_CARD.md`](docs/DATA_CARD.md) | 2 exemplar pairs (4 items) validated; scaling to 48 pairs via Workbench |
+| **1** | **Memory 评测数据集（48 对 / 96 条）** | [`data/exemplars/`](data/exemplars/) · [`schemas/memory_sample.schema.json`](schemas/memory_sample.schema.json) · [`docs/DATA_CARD.md`](docs/DATA_CARD.md) | 2 example pairs pass schema checks. Formal collection and independent review pending |
 | **2** | **数据标注规范与双盲质检闭环** | [`docs/annotation_guideline_v1.md`](docs/annotation_guideline_v1.md) · [`data/iaa/blind_reannotation_template.csv`](data/iaa/blind_reannotation_template.csv) | v1.0 complete (12 edge-case adjudications + `/blind` IAA & Cohen's κ) |
 | **3** | **操作级确定性评测指标体系** | [`docs/metrics_and_prompts.md`](docs/metrics_and_prompts.md) · [`src/ltm_eval/metrics.py`](src/ltm_eval/metrics.py) | Implemented & verified (multi-fact groups, trilingual negation, gold self-check) |
-| **4** | **Prompt 优化单变量对照（`S0`–`S3`）** | [`configs/prompt_strategies.yaml`](configs/prompt_strategies.yaml) · [`src/ltm_eval/runner.py`](src/ltm_eval/runner.py) | Implemented with `(model, strategy, sample_id)` checkpoint resume |
-| **5** | **自动化评测 CLI 与本地标注工作台** | [`src/ltm_eval/`](src/ltm_eval/) · [`tests/`](tests/) | **60/60 pytest passing** (CLI + Workbench + Blind Mode) |
+| **4** | **Prompt 策略对照（`S0`–`S3`）** | [`configs/prompt_strategies.yaml`](configs/prompt_strategies.yaml) · [`src/ltm_eval/runner.py`](src/ltm_eval/runner.py) | Implemented with `(model, strategy, sample_id)` checkpoint resume |
+| **5** | **自动化评测 CLI 与本地标注工作台** | [`src/ltm_eval/`](src/ltm_eval/) · [`tests/`](tests/) | Regression tests for CLI, Workbench, blind mode and the offline study |
 | **6** | **评测分析与非蒸馏策略研究报告引擎** | [`src/ltm_eval/report.py`](src/ltm_eval/report.py) · [Demo HTML](outputs/demo_report/evaluation_report.html) | Full HTML/SVG/XLSX/MD/JSON engine ready; full 96-item API runs pending |
 
 ---
@@ -71,14 +85,14 @@ flowchart LR
 ## Experimental Design
 
 ### 1. Matched-Pair Data Strategy (`Track A` vs. `Track B`)
-Every scenario (`PAIR-001` .. `PAIR-048`) exists as two strictly mirrored, zero-distillation instances verified by the shared mirror validator (ordered probe signatures, remapped ledger records, and remapped required evidence turns):
+The planned 48 scenarios each require two matched versions checked by the shared mirror validator (ordered probe signatures, remapped ledger records, and remapped required evidence turns):
 
 | Track | Construction Pipeline | Target Length | What It Isolates |
 | :--- | :--- | :---: | :--- |
-| **Track B** (`human_authored_concise`) | 100% human-written minimal-pair multi-session dialogues | 500–1,000 tokens | Core cognitive, attribution, temporal-update & pragmatic failures |
-| **Track A** (`human_corpus_grafted`) | Identical probes grafted into sanitized, license-audited human dialogues (**DuLeMon** `Apache-2.0` + **RealPersonaChat** `CC-BY-SA-4.0`) | 1,800–3,800 tokens | Realistic conversational haystack noise degradation ($\Delta_{\text{noise}}$) |
+| **Track B** (`human_authored_concise`) | Human-written multi-session dialogues required for the formal set | 500–1,000 tokens | Core cognitive, attribution, temporal-update & pragmatic failures |
+| **Track A** (`human_corpus_grafted`) | Identical probes grafted into selected background dialogues (DuLeMon + RealPersonaChat, see [source scope](docs/DATA_CARD.md)) | 1,800–3,800 tokens | Realistic conversational haystack noise degradation ($\Delta_{\text{noise}}$) |
 
-> **Upstream License Audit**: `nttcslab/japanese-long-term-chat` was audited and proactively excluded due to Section 4(c) non-modification / non-redistribution clauses in its `LICENSE.pdf`. Full compliance provenance is recorded in [`docs/DATA_CARD.md`](docs/DATA_CARD.md).
+> **Upstream sources**: `nttcslab/japanese-long-term-chat` was audited and proactively excluded due to Section 4(c) non-modification / non-redistribution clauses in its `LICENSE.pdf`. Scope and licensing uncertainties are recorded in [`docs/DATA_CARD.md`](docs/DATA_CARD.md).
 
 ### 2. Orthogonal 48-Pair (96-Item) Quota Matrix
 Defined in [`configs/dataset_quota.yaml`](configs/dataset_quota.yaml) and tracked live inside the Workbench:
@@ -130,7 +144,7 @@ pip install -e ".[eval]"
 
 ### Core CLI Commands
 ```bash
-# 1. Run full test suite (60 tests)
+# 1. Run full test suite
 pytest -q
 
 # 2. Strict validation (Schema + Zero-Distill + Provenance + Mirror + Gold Self-Check)
@@ -253,13 +267,13 @@ llm-memory-eval/
 - **TimlMemBench**: *TimlMemBench: A Diagnostic Benchmark for Governed Use of Long-Term Memory in Dialogue Agents* (Findings of EMNLP)
 - **HaluMem**: *HaluMem: Evaluating Hallucinations in Memory Systems of Agents* (`arXiv:2511.03506`)
 - **LongMemEval**: Wu et al., *LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory* (ICLR 2025)
-- **DuLeMon**: Xu et al., *Long Time No See! Open-Domain Conversation with Long-Term Persona Memory* (Findings of ACL 2022, `Apache-2.0`)
+- **DuLeMon**: Xu et al., *Long Time No See! Open-Domain Conversation with Long-Term Persona Memory* (Findings of ACL 2022, [source and scope](docs/DATA_CARD.md))
 - **RealPersonaChat**: Yamashita et al., *RealPersonaChat* (Nagoya University, `CC-BY-SA-4.0`)
 
 ---
 
 ## License
 
-Dual-licensed to honor upstream open-source human dialogue corpora (see [`LICENSE`](LICENSE)):
+See [`LICENSE`](LICENSE) for project terms and the [data card](docs/DATA_CARD.md) for third-party materials. The external DuLeMon archive did not contain a separate license file.
 - **Code, schemas, configs & tests**: [MIT License](LICENSE)
-- **Original human-authored data (`Track B`), derived grafted data (`Track A`) & documentation**: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- **Original data (`Track B`), derived grafted data (`Track A`) & documentation**: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
