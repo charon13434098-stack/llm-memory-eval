@@ -6,10 +6,11 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Core Deps](https://img.shields.io/badge/core%20deps-stdlib%20only-2E7D32)](#复现实验)
+[![GitHub Pages](https://img.shields.io/badge/live%20demo-GitHub%20Pages-2f49c4)](https://charon13434098-stack.github.io/llm-memory-eval/)
 
-**[查看离线作品](docs/index.html)**　·　[验证结果](#验证结果)　·　[复现实验](#复现实验)　·　[标注工作台](#标注工作台)　·　[数据说明](docs/DATA_CARD.md)
+**[在线查看作品](https://charon13434098-stack.github.io/llm-memory-eval/)**　·　[验证结果](#验证结果)　·　[复现实验](#复现实验)　·　[标注工作台](#标注工作台)　·　[数据说明](docs/DATA_CARD.md)
 
-在 GitHub 打开作品文件后，点击 **Download raw file**，用浏览器打开下载的 `index.html`。页面内置实测记录，无需安装依赖或配置 API 密钥。也可以右键[原始文件](https://raw.githubusercontent.com/charon13434098-stack/llm-memory-eval/main/docs/index.html)选择“链接另存为”。
+点击上方链接可直接在浏览器查看，无需安装依赖或配置 API 密钥。如需离线打开，也可下载 [`docs/index.html`](docs/index.html)（或右键[原始文件](https://raw.githubusercontent.com/charon13434098-stack/llm-memory-eval/main/docs/index.html)选择“链接另存为”）。
 
 | 想看什么 | 页面入口 |
 | --- | --- |
