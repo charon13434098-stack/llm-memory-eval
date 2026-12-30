@@ -111,3 +111,30 @@ def test_truncation_metadata_matches_generation_budget():
     row["qa_usage"]["completion_tokens"] -= 1
     with pytest.raises(ValueError, match="Invalid generation"):
         study.validate_pilot(data["runs"])
+
+
+def test_attribution_diagnostics_reports_label_bias_wilson_and_baselines():
+    data = study.read_page()
+    summary = study.verify(data)
+    holdout = summary["holdout"]["diagnostics"]
+    assert holdout["first_accuracy"] == 0.7188
+    assert holdout["first_wilson_95"] == [0.5987, 0.8141]
+    assert holdout["kept_accuracy"] == 0.925
+    assert holdout["kept_wilson_95"] == [0.8014, 0.9742]
+    assert holdout["by_gold_label"]["A"]["first_correct"] == 14
+    assert holdout["by_gold_label"]["A"]["kept_correct"] == 14
+    assert holdout["by_gold_label"]["A"]["accepted"] == 17
+    assert holdout["by_gold_label"]["A"]["deferred_bb"] == 15
+    assert holdout["by_gold_label"]["B"]["first_correct"] == 32
+    assert holdout["by_gold_label"]["B"]["kept_correct"] == 23
+    assert holdout["by_gold_label"]["B"]["accepted"] == 23
+    assert holdout["by_gold_label"]["B"]["deferred_bb"] == 9
+    assert holdout["baselines"] == {
+        "turn_parity_correct": 64,
+        "constant_b_correct": 32,
+        "total": 64,
+    }
+    pairs = summary["pairs"]["diagnostics"]
+    assert pairs["by_gold_label"]["A"]["first_correct"] == 13
+    assert pairs["by_gold_label"]["B"]["first_correct"] == 31
+    assert pairs["baselines"]["turn_parity_correct"] == 64

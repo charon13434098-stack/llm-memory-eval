@@ -2,7 +2,11 @@ import copy
 import unittest
 from pathlib import Path
 
-from ltm_eval.schema_validator import load_jsonl, validate_matched_tracks, validate_sample
+from ltm_eval.schema_validator import (
+    load_jsonl,
+    validate_matched_tracks,
+    validate_sample,
+)
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TRACK_B_PATH = REPO_ROOT / "data" / "exemplars" / "track_b_exemplars.jsonl"

@@ -9,8 +9,10 @@ Works seamlessly with:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -76,6 +78,30 @@ def call_openai_compatible_chat(
     raise RuntimeError(f"API call failed after {max_retries} retries: {last_err}")
 
 
+def compute_run_fingerprint(
+    sample: dict[str, Any],
+    strategy_name: str,
+    strategy_cfg: dict[str, Any],
+    model: str,
+) -> str:
+    """Compute a deterministic SHA-256 fingerprint over model, prompt config, and sample inputs."""
+    payload = {
+        "model": model,
+        "strategy": strategy_name,
+        "strategy_cfg": strategy_cfg,
+        "sample_id": sample["sample_id"],
+        "pair_id": sample["pair_id"],
+        "data_track": sample["data_track"],
+        "transcript": format_history_transcript(sample),
+        "query": {
+            "timestamp": sample["query"]["timestamp"],
+            "text": sample["query"]["text"],
+        },
+    }
+    canonical = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def predict_sample(
     sample: dict[str, Any],
     strategy_name: str,
@@ -117,11 +143,27 @@ def predict_sample(
         "data_track": sample["data_track"],
         "model": model,
         "strategy": strategy_name,
+        "run_fingerprint": compute_run_fingerprint(sample, strategy_name, strategy_cfg, model),
         "extracted_memory": extracted_memory,
         "prediction": qa_resp["content"],
         "extract_usage": extract_usage,
         "qa_usage": qa_resp["usage"],
     }
+
+
+def _rewrite_jsonl_atomic(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Atomically replace *path* with serialized *rows*."""
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            for row in rows:
+                fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+            fh.flush()
+        os.replace(tmp_path, path)
+    except Exception:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def run_strategy_on_dataset(
@@ -135,19 +177,40 @@ def run_strategy_on_dataset(
     api_key_env: str = "OPENAI_API_KEY",
     sleep_seconds: float = 0.5,
 ) -> Path:
-    """Batch-run a prompt strategy with automatic checkpoint resume."""
+    """Batch-run a prompt strategy with fingerprint-validated checkpoint resume."""
     api_key = os.environ.get(api_key_env, "").strip()
     if not api_key:
         raise OSError(f"Missing API key in environment variable '{api_key_env}'")
 
     output_jsonl.parent.mkdir(parents=True, exist_ok=True)
-    completed: set[tuple[str, str, str]] = set()
+    expected_fps = {
+        (model, strategy_name, sample["sample_id"]): compute_run_fingerprint(
+            sample, strategy_name, strategy_cfg, model
+        )
+        for sample in samples
+    }
+
+    completed: set[tuple[str, str, str, str]] = set()
     if output_jsonl.exists():
+        kept_rows: list[dict[str, Any]] = []
+        pruned_stale = False
         with output_jsonl.open("r", encoding="utf-8") as fh:
             for line in fh:
-                if line.strip():
-                    row = json.loads(line)
-                    completed.add((row.get("model"), row.get("strategy"), row["sample_id"]))
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                row_key = (row.get("model"), row.get("strategy"), row["sample_id"])
+                row_fp = row.get("run_fingerprint")
+                if row_key in expected_fps:
+                    if row_fp == expected_fps[row_key] and (*row_key, row_fp) not in completed:
+                        completed.add((*row_key, row_fp))
+                        kept_rows.append(row)
+                    else:
+                        pruned_stale = True
+                else:
+                    kept_rows.append(row)
+        if pruned_stale:
+            _rewrite_jsonl_atomic(output_jsonl, kept_rows)
 
     def chat(**kwargs: Any) -> dict[str, Any]:
         return call_openai_compatible_chat(
@@ -157,7 +220,8 @@ def run_strategy_on_dataset(
     with output_jsonl.open("a", encoding="utf-8") as out_fh:
         for sample in samples:
             sid = sample["sample_id"]
-            key = (model, strategy_name, sid)
+            fp = expected_fps[(model, strategy_name, sid)]
+            key = (model, strategy_name, sid, fp)
             if key in completed:
                 continue
 

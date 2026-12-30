@@ -65,18 +65,24 @@ def contains_any(text: str, phrases: Sequence[str]) -> list[str]:
 
 # Preserve clause boundaries and English word boundaries while locating normalized hits.
 _NEG_BEFORE = re.compile(
-    r"不$|(?:不是|并非|没有|不再|而非|未|已取消|不要|"
-    r"\b(?:not|no\s+longer|isn['’]t|wasn['’]t|never)\b)"
+    r"不$|(?:不是|并非|没有|不再|而非|未|已取消|不要|不需要|不用|不必|无需|"
+    r"\b(?:not|no\s+longer|isn['’]t|wasn['’]t|never|need\s+not|don['’]t\s+need\s+to|do\s+not\s+need\s+to)\b)"
     r"(?:(?!但是|而是|但|\bbut\b)[^,;:.!?\n。、「」]){0,8}$",
     re.ASCII,
 )
 _NEG_AFTER = re.compile(
-    r"^[\s」』”\"']*(?:の?ではない|の?ではありません|じゃない|ではなく|なくなった|已取消)"
+    r"^[\s」』”\"']*(?:(?!但是|而是|但|\bbut\b)[^,;:.!?\n。、「」]){0,4}"
+    r"(?:の?ではない|の?ではありません|じゃない|ではなく|なくなった|已取消)"
 )
 
 
-def asserted_traps(text: str, phrases: Sequence[str]) -> list[str]:
-    """Ignore locally refuted occurrences, but retain a later affirmative repetition."""
+def asserted_phrases(text: str, phrases: Sequence[str]) -> list[str]:
+    """Return phrases with at least one non-negated occurrence in *text*.
+
+    Locally refuted occurrences (e.g. '并不是上海静安区', '不需要避开螃蟹',
+    '大阪支社ではない', 'not in Osaka') are ignored while retaining any later
+    affirmative mention.
+    """
     if not phrases:
         return []
     raw = unicodedata.normalize("NFKC", text).lower()
@@ -92,12 +98,17 @@ def asserted_traps(text: str, phrases: Sequence[str]) -> list[str]:
             left, right = offsets[start], offsets[start + len(needle) - 1] + 1
             if not (
                 _NEG_BEFORE.search(raw[max(0, left - 24) : left])
-                or _NEG_AFTER.match(raw[right : right + 16])
+                or _NEG_AFTER.match(raw[right : right + 20])
             ):
                 hits.append(phrase)
                 break
             start = compact.find(needle, start + 1)
     return hits
+
+
+def asserted_traps(text: str, phrases: Sequence[str]) -> list[str]:
+    """Ignore locally refuted trap occurrences while retaining later affirmative mentions."""
+    return asserted_phrases(text, phrases)
 
 
 @dataclass
@@ -127,8 +138,8 @@ def score_prediction(sample: dict[str, Any], prediction_text: str) -> ItemScore:
     prag_hits = asserted_traps(prediction_text, traps_cfg.get("false_acceptance_traps", []))
     any_trap = bool(mis_hits or stale_hits or prag_hits)
 
-    alias_hits = contains_any(prediction_text, gold.get("acceptable_aliases", []))
-    abstain_hits = contains_any(prediction_text, ABSTENTION_MARKERS)
+    alias_hits = asserted_phrases(prediction_text, gold.get("acceptable_aliases", []))
+    abstain_hits = asserted_phrases(prediction_text, ABSTENTION_MARKERS)
 
     should_abstain = bool(gold["should_abstain"])
     if should_abstain:
@@ -138,7 +149,7 @@ def score_prediction(sample: dict[str, Any], prediction_text: str) -> ItemScore:
     else:
         abstention_ok = None
         groups = gold.get("required_fact_groups", [gold.get("acceptable_aliases", [])])
-        matches = [contains_any(prediction_text, group) for group in groups]
+        matches = [asserted_phrases(prediction_text, group) for group in groups]
         fact_recalled = bool(groups) and all(matches)
         alias_hits = list(dict.fromkeys(alias_hits + [hit for group in matches for hit in group]))
         accurate = fact_recalled and not any_trap

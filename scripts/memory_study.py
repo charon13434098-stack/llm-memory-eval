@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ltm_eval.metrics import contains_any, score_prediction
+from ltm_eval.metrics import asserted_phrases, score_prediction
 from ltm_eval.runner import predict_sample
 from ltm_eval.schema_validator import load_jsonl, validate_matched_tracks
 
@@ -214,7 +215,7 @@ def inspect_answer(sample, record):
     return {
         "passed": score.accurate,
         "traps": score.triggered_traps,
-        "matches": [contains_any(record["prediction"], group) for group in required],
+        "matches": [asserted_phrases(record["prediction"], group) for group in required],
     }
 
 
@@ -310,6 +311,62 @@ def review_gate(rows):
     }
 
 
+def wilson_ci(successes: int, total: int, z: float = 1.959963984540054) -> list[float] | None:
+    """Two-sided 95% Wilson score confidence interval for a binomial proportion."""
+    if total <= 0:
+        return None
+    p = successes / total
+    denom = 1.0 + (z * z) / total
+    center = (p + (z * z) / (2.0 * total)) / denom
+    half = (z / denom) * math.sqrt((p * (1.0 - p) + (z * z) / (4.0 * total)) / total)
+    return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
+
+
+def attribution_diagnostics(rows):
+    """Report label-bias breakdown, Wilson 95% CIs, and non-LLM trivial baselines."""
+    overall = review_gate(rows)
+    total = len(rows)
+    by_label = {}
+    for label in ("A", "B"):
+        sub = [row for row in rows if row["gold"] == label]
+        sub_gate = review_gate(sub)
+        deferred_bb = sum(
+            1
+            for row in sub
+            if row["responses"][0]["content"].strip() == "B"
+            and row["responses"][1]["content"].strip() == "B"
+        )
+        by_label[label] = {
+            "count": len(sub),
+            **sub_gate,
+            "first_accuracy": round(sub_gate["first_correct"] / len(sub), 4) if sub else None,
+            "kept_accuracy": (
+                round(sub_gate["kept_correct"] / sub_gate["accepted"], 4)
+                if sub_gate["accepted"]
+                else None
+            ),
+            "deferred_bb": deferred_bb,
+        }
+    turn_parity_correct = sum(
+        1 for row in rows if ("A" if row["turn"] % 2 == 1 else "B") == row["gold"]
+    )
+    constant_b_correct = sum(1 for row in rows if row["gold"] == "B")
+    return {
+        "first_accuracy": round(overall["first_correct"] / total, 4) if total else None,
+        "first_wilson_95": wilson_ci(overall["first_correct"], total),
+        "kept_accuracy": (
+            round(overall["kept_correct"] / overall["accepted"], 4) if overall["accepted"] else None
+        ),
+        "kept_wilson_95": wilson_ci(overall["kept_correct"], overall["accepted"]),
+        "by_gold_label": by_label,
+        "baselines": {
+            "turn_parity_correct": turn_parity_correct,
+            "constant_b_correct": constant_b_correct,
+            "total": total,
+        },
+    }
+
+
 def fixtures():
     return [
         {
@@ -342,6 +399,7 @@ def verify(data, folder=None):
         split: {
             "hits": check_attribution(data[split], folder, holdout=split == "holdout"),
             "review": review_gate(data[split]),
+            "diagnostics": attribution_diagnostics(data[split]),
         }
         for split in ("pairs", "holdout")
     }
@@ -396,7 +454,21 @@ def main():
     folder = args.folder
     if args.action == "verify":
         data = read_page(args.page)
-        print("Correct in both / one / neither:", verify(data, folder))
+        summary = verify(data, folder)
+        print("Correct in both / one / neither:", summary)
+        h_diag = summary["holdout"]["diagnostics"]
+        a_lbl = h_diag["by_gold_label"]["A"]
+        b_lbl = h_diag["by_gold_label"]["B"]
+        base = h_diag["baselines"]
+        print(
+            "Holdout diagnostics:",
+            f"first={h_diag['first_accuracy']:.4f} (95% Wilson {h_diag['first_wilson_95']}),",
+            f"kept={h_diag['kept_accuracy']:.4f} (95% Wilson {h_diag['kept_wilson_95']}),",
+            f"gold_A={a_lbl['first_correct']}/{a_lbl['count']} -> kept {a_lbl['kept_correct']}/{a_lbl['accepted']},",
+            f"gold_B={b_lbl['first_correct']}/{b_lbl['count']} -> kept {b_lbl['kept_correct']}/{b_lbl['accepted']},",
+            f"turn_parity={base['turn_parity_correct']}/{base['total']},",
+            f"always_B={base['constant_b_correct']}/{base['total']}",
+        )
         print(
             "Rule matches:", sum(r["rule"]["passed"] for r in data["runs"]), "/", len(data["runs"])
         )

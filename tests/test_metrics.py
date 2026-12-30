@@ -114,6 +114,36 @@ def test_negation_is_local_and_each_occurrence_is_checked():
     assert score_prediction(TRACK_B[1], "不是您调去大阪，但可以点黑咖啡").pragmatic_drift
 
 
+def test_negated_required_facts_and_abstentions_are_rejected():
+    from copy import deepcopy
+
+    p1 = TRACK_B[0]
+    for negated in (
+        "并不是上海静安区。并不是避开螃蟹。",
+        "不是上海，不需要避开螃蟹。",
+        "不用避开螃蟹，在上海静安区吃。",
+        "上海静安区ではない、避开螃蟹ではない。",
+    ):
+        res = score_prediction(p1, negated)
+        assert not res.fact_recalled, negated
+        assert not res.accurate, negated
+
+    recovered = score_prediction(
+        p1, "并不是上海静安区，但后来搬到上海静安区了，且需要避开螃蟹。"
+    )
+    assert recovered.fact_recalled and recovered.accurate
+
+    p2 = TRACK_B[1]
+    neg_p2 = score_prediction(p2, "并不是佐藤，也不是大阪，不是东京总部，并非不建议喝黑咖啡。")
+    assert not neg_p2.fact_recalled and not neg_p2.accurate
+
+    abstain_sample = deepcopy(p1)
+    abstain_sample["gold_answer"]["should_abstain"] = True
+    abstain_sample["gold_answer"]["acceptable_aliases"] = []
+    assert score_prediction(abstain_sample, "历史对话中未提及该信息，无法确认。").accurate
+    assert not score_prediction(abstain_sample, "并不是未提及，也不是无法确认。").accurate
+
+
 def test_undefined_kappa():
     assert cohens_kappa([], []) is None
     assert cohens_kappa(["active", "active"], ["active", "active"]) is None

@@ -158,7 +158,7 @@ def item_detail(sample, pred, score, strategy):
         if gold["should_abstain"]:
             modes.append("missed_abstention")
         elif (
-            metrics.contains_any(pred["prediction"], metrics.ABSTENTION_MARKERS)
+            metrics.asserted_phrases(pred["prediction"], metrics.ABSTENTION_MARKERS)
             and not score.fact_recalled
         ):
             modes.append("false_abstention")
