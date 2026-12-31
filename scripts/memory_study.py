@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ltm_eval.metrics import asserted_phrases, score_prediction
+from ltm_eval.metrics import SCORER_VERSION, asserted_phrases, score_prediction
 from ltm_eval.runner import predict_sample
 from ltm_eval.schema_validator import load_jsonl, validate_matched_tracks
 
@@ -322,7 +322,38 @@ def wilson_ci(successes: int, total: int, z: float = 1.959963984540054) -> list[
     return [round(max(0.0, center - half), 4), round(min(1.0, center + half), 4)]
 
 
-def attribution_diagnostics(rows):
+def posthoc_b_only_gate(rows):
+    """Exploratory post-hoc policy: accept first='A' in 1 call; swap-verify only first='B'."""
+    calls = accepted = kept_correct = deferred = 0
+    for row in rows:
+        a, b = (x["content"].strip() for x in row["responses"])
+        if a == "A":
+            calls += 1
+            accepted += 1
+            kept_correct += row["gold"] == "A"
+        else:
+            calls += 2
+            if {a, b} == {"A", "B"}:
+                accepted += 1
+                kept_correct += a == row["gold"]
+            else:
+                deferred += 1
+    full_calls = 2 * len(rows)
+    return {
+        "exploratory_posthoc": True,
+        "calls": calls,
+        "full_swap_calls": full_calls,
+        "call_reduction_pct": round((full_calls - calls) / full_calls * 100.0, 2)
+        if full_calls
+        else 0.0,
+        "accepted": accepted,
+        "kept_correct": kept_correct,
+        "kept_errors": accepted - kept_correct,
+        "deferred": deferred,
+    }
+
+
+def attribution_diagnostics(rows, *, exact_quote_lookup_verified=None):
     """Report label-bias breakdown, Wilson 95% CIs, and non-LLM trivial baselines."""
     overall = review_gate(rows)
     total = len(rows)
@@ -360,11 +391,31 @@ def attribution_diagnostics(rows):
         "kept_wilson_95": wilson_ci(overall["kept_correct"], overall["accepted"]),
         "by_gold_label": by_label,
         "baselines": {
+            "exact_quote_lookup_correct": exact_quote_lookup_verified,
+            "exact_quote_lookup_status": (
+                "verified_from_source_archives"
+                if exact_quote_lookup_verified is not None
+                else "unverified_without_source_archives"
+            ),
             "turn_parity_correct": turn_parity_correct,
             "constant_b_correct": constant_b_correct,
             "total": total,
         },
+        "posthoc_b_only_candidate": posthoc_b_only_gate(rows),
     }
+
+
+def _verify_exact_quote_lookup(rows, folder, *, holdout):
+    if folder is None:
+        return None
+    sources = {r["id"]: r for r in pick(folder, holdout=holdout)}
+    hits = 0
+    for row in rows:
+        orig = sources[row["id"]]
+        matches = [lbl for lbl, text in orig["turns"] if row["quote"] in text]
+        if len(matches) == 1 and matches[0] == row["gold"]:
+            hits += 1
+    return hits
 
 
 def fixtures():
@@ -391,18 +442,30 @@ def verify(data, folder=None):
         or data["question"] != QUESTION
     ):
         raise ValueError("Model, instructions or fixtures changed")
+    if "scorer_version" in data and data["scorer_version"] != SCORER_VERSION:
+        raise ValueError(
+            f"Scorer version mismatch: page={data['scorer_version']} vs code={SCORER_VERSION}"
+        )
     validate_pilot(data["runs"])
     for key in ("id", "quote", "transcript_sha256"):
         if {row[key] for row in data["pairs"]} & {row[key] for row in data["holdout"]}:
             raise ValueError("Overlapping discovery and validation sets: " + key)
-    return {
+    result = {
         split: {
             "hits": check_attribution(data[split], folder, holdout=split == "holdout"),
             "review": review_gate(data[split]),
-            "diagnostics": attribution_diagnostics(data[split]),
+            "diagnostics": attribution_diagnostics(
+                data[split],
+                exact_quote_lookup_verified=_verify_exact_quote_lookup(
+                    data[split], folder, holdout=split == "holdout"
+                ),
+            ),
         }
         for split in ("pairs", "holdout")
     }
+    if "verified_stats" in data and folder is None and data["verified_stats"] != result:
+        raise ValueError("Embedded verified_stats disagree with recomputed study metrics")
+    return result
 
 
 START = '<script id="record" type="application/json">'
@@ -431,6 +494,8 @@ def build(folder, path):
         "model": MODEL,
         "revision": REVISION,
         "config_sha256": sha(CONFIG),
+        "scorer_version": SCORER_VERSION,
+        "archive_provenance": "local_mlx_build",
         "system": SYSTEM,
         "question": QUESTION,
         "cases": fixtures(),
@@ -439,6 +504,7 @@ def build(folder, path):
         "holdout": load_jsonl(folder / "holdout.jsonl"),
     }
     print(verify(data, folder))
+    data["verified_stats"] = verify(data)
     html = embed(PAGE.read_text(encoding="utf-8"), data)
     path.write_text(html, encoding="utf-8")
 
@@ -460,12 +526,24 @@ def main():
         a_lbl = h_diag["by_gold_label"]["A"]
         b_lbl = h_diag["by_gold_label"]["B"]
         base = h_diag["baselines"]
+        first_str = (
+            f"{h_diag['first_accuracy']:.4f}" if h_diag["first_accuracy"] is not None else "N/A"
+        )
+        kept_str = (
+            f"{h_diag['kept_accuracy']:.4f}" if h_diag["kept_accuracy"] is not None else "N/A"
+        )
+        exact_str = (
+            f"{base['exact_quote_lookup_correct']}/{base['total']}"
+            if base["exact_quote_lookup_correct"] is not None
+            else base["exact_quote_lookup_status"]
+        )
         print(
             "Holdout diagnostics:",
-            f"first={h_diag['first_accuracy']:.4f} (95% Wilson {h_diag['first_wilson_95']}),",
-            f"kept={h_diag['kept_accuracy']:.4f} (95% Wilson {h_diag['kept_wilson_95']}),",
+            f"first={first_str} (95% Wilson {h_diag['first_wilson_95']}),",
+            f"kept={kept_str} (95% Wilson {h_diag['kept_wilson_95']}),",
             f"gold_A={a_lbl['first_correct']}/{a_lbl['count']} -> kept {a_lbl['kept_correct']}/{a_lbl['accepted']},",
             f"gold_B={b_lbl['first_correct']}/{b_lbl['count']} -> kept {b_lbl['kept_correct']}/{b_lbl['accepted']},",
+            f"exact_lookup={exact_str},",
             f"turn_parity={base['turn_parity_correct']}/{base['total']},",
             f"always_B={base['constant_b_correct']}/{base['total']}",
         )

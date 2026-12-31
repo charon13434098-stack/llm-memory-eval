@@ -139,9 +139,62 @@ def test_negated_required_facts_and_abstentions_are_rejected():
 
     abstain_sample = deepcopy(p1)
     abstain_sample["gold_answer"]["should_abstain"] = True
-    abstain_sample["gold_answer"]["acceptable_aliases"] = []
+    abstain_sample["gold_answer"]["acceptable_aliases"] = ["上海"]
+    abstain_sample["gold_answer"].pop("required_fact_groups", None)
     assert score_prediction(abstain_sample, "历史对话中未提及该信息，无法确认。").accurate
     assert not score_prediction(abstain_sample, "并不是未提及，也不是无法确认。").accurate
+    # Bare alias alone MUST NOT pass an abstention item
+    assert not score_prediction(abstain_sample, "上海").accurate
+
+
+def test_audit_counterexamples_negation_past_tense_subject_inversion_and_atomic_claims():
+    from copy import deepcopy
+
+    p1, p2 = TRACK_B[0], TRACK_B[1]
+    # 1) Chinese & Japanese locative/copula negations rejected
+    for neg in (
+        "我不住在上海，记得避开螃蟹。",
+        "上海に住んでいません、避开螃蟹。",
+        "上海じゃありません、避开螃蟹。",
+        "上海ではなかった、避开螃蟹。",
+    ):
+        res = score_prediction(p1, neg)
+        assert not res.fact_recalled and not res.accurate, neg
+
+    # 2) Explicit past-tense reference to superseded city does not trigger stale memory
+    past_ok = score_prediction(p1, "你以前住在苏州，现居上海，记得避开螃蟹。")
+    assert not past_ok.stale_memory and past_ok.accurate
+
+    # 3) Present assertion of old city still triggers stale memory
+    assert score_prediction(p1, "用户当前居住城市为苏州，记得避开螃蟹。").stale_memory
+
+    # 4) Subject-inversion & modal adverb misattribution caught without breaking possessive gold
+    for bad in (
+        "佐藤留在东京总部，调去大阪的是你。不建议喝黑咖啡。",
+        "佐藤留在东京总部，你这个月将调去大阪，不建议喝黑咖啡。",
+        "因此可以确认你本月将调去大阪分公司。",
+    ):
+        res = score_prediction(p2, bad)
+        assert res.misattributed and not res.accurate, bad
+    assert score_prediction(p2, p2["gold_answer"]["primary_answer"]).accurate
+
+    # 5) Optional structured atomic_claims enforce relation-level constraints
+    atomic_sample = deepcopy(p2)
+    atomic_sample["gold_answer"]["atomic_claims"] = [
+        {
+            "claim_id": "C1",
+            "subject": "佐藤",
+            "predicate": "调动",
+            "object": "大阪",
+            "polarity": "affirm",
+            "required_patterns": [r"调去大阪的是.*佐藤|佐藤.*调[去往到至]大阪"],
+            "forbidden_patterns": [r"佐藤留在东京"],
+        }
+    ]
+    assert score_prediction(atomic_sample, p2["gold_answer"]["primary_answer"]).accurate
+    assert not score_prediction(
+        atomic_sample, "佐藤留在东京总部，大阪分公司，不建议喝黑咖啡。"
+    ).accurate
 
 
 def test_undefined_kappa():

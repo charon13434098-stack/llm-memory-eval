@@ -63,25 +63,65 @@ def contains_any(text: str, phrases: Sequence[str]) -> list[str]:
     return hits
 
 
+SCORER_VERSION = "v2.0"
+
 # Preserve clause boundaries and English word boundaries while locating normalized hits.
 _NEG_BEFORE = re.compile(
-    r"不$|(?:不是|并非|没有|不再|而非|未|已取消|不要|不需要|不用|不必|无需|"
+    r"不$|(?:并不是|不是|并非|没有|不再|而非|未|已取消|不要|不需要|不用|不必|无需|"
+    r"不住|不在|没住|没在|并未|并没有|"
     r"\b(?:not|no\s+longer|isn['’]t|wasn['’]t|never|need\s+not|don['’]t\s+need\s+to|do\s+not\s+need\s+to)\b)"
     r"(?:(?!但是|而是|但|\bbut\b)[^,;:.!?\n。、「」]){0,8}$",
     re.ASCII,
 )
 _NEG_AFTER = re.compile(
-    r"^[\s」』”\"']*(?:(?!但是|而是|但|\bbut\b)[^,;:.!?\n。、「」]){0,4}"
-    r"(?:の?ではない|の?ではありません|じゃない|ではなく|なくなった|已取消)"
+    r"^[\s」』”\"']*(?:(?!但是|而是|但|けど|けれど|しかし|\bbut\b)[^,;:.!?\n。、「」]){0,6}"
+    r"(?:の?ではない|の?ではありません|の?ではなかった|じゃありません|じゃない|じゃなかった|"
+    r"ではなく|住んでいません|住んでいない|いません|なくなった|已取消)"
+)
+_PAST_BEFORE = re.compile(
+    r"(?:以前|之前|曾经|曾|原本|原来|过去|此前|初期|起初|早前|\b(?:previously|formerly|used\s+to)\b)"
+    r"(?:(?!现在|如今|目前|仍|还是|仍然|但是|但|\bnow\b|\bstill\b|\bbut\b)[^,;:.!?\n。、「」]){0,6}$",
+    re.ASCII,
 )
 
 
-def asserted_phrases(text: str, phrases: Sequence[str]) -> list[str]:
+def _trap_patterns(phrase: str) -> list[re.Pattern[str]]:
+    """Build exact + structural subject-modal/cleft/residence trap patterns."""
+    np = normalize_text(phrase)
+    pats = [re.escape(np)]
+    m = re.fullmatch(r"([你您])(.+)", np)
+    if m and not m.group(2).startswith(("这个月", "本月")):
+        pron, pred = m.groups()
+        modal = (
+            r"(?:本人|自己|这个月|本月|下个月|已经|已|将|即将|会|要|确实|确认|被确认|将会|也将|仍将){0,4}"
+        )
+        if pred.startswith("调去"):
+            alt = "调[去往到至]" + re.escape(pred[2:])
+            pats.append(re.escape(pron) + modal + alt)
+            pats.append(alt + r"的是" + re.escape(pron) + r"(?!的)")
+        else:
+            pats.append(re.escape(pron) + modal + re.escape(pred))
+            pats.append(re.escape(pred) + r"的是" + re.escape(pron) + r"(?!的)")
+    elif np.startswith("住在") and len(np) > 2:
+        place = re.escape(np[2:])
+        pats.append(r"居住(?:城市|地|于|在)?(?:为|是)?" + place)
+    return [re.compile(p) for p in dict.fromkeys(pats)]
+
+
+def asserted_phrases(
+    text: str,
+    phrases: Sequence[str],
+    *,
+    ignore_past: bool = False,
+    flexible_traps: bool = False,
+) -> list[str]:
     """Return phrases with at least one non-negated occurrence in *text*.
 
-    Locally refuted occurrences (e.g. '并不是上海静安区', '不需要避开螃蟹',
-    '大阪支社ではない', 'not in Osaka') are ignored while retaining any later
-    affirmative mention.
+    Locally refuted occurrences (e.g. '并不是上海静安区', '我不住在上海',
+    '不需要避开螃蟹', '上海に住んでいません', 'not in Osaka') are skipped
+    while retaining any later affirmative mention. When *ignore_past* is True
+    (for stale-memory traps), explicit past-tense contrasts such as '以前住在苏州'
+    are ignored unless re-asserted as current.
     """
     if not phrases:
         return []
@@ -93,22 +133,44 @@ def asserted_phrases(text: str, phrases: Sequence[str]) -> list[str]:
         needle = normalize_text(phrase)
         if not needle:
             continue
-        start = compact.find(needle)
-        while start >= 0:
-            left, right = offsets[start], offsets[start + len(needle) - 1] + 1
-            if not (
-                _NEG_BEFORE.search(raw[max(0, left - 24) : left])
-                or _NEG_AFTER.match(raw[right : right + 20])
-            ):
+        regexes = _trap_patterns(phrase) if flexible_traps else [re.compile(re.escape(needle))]
+        matched = False
+        for rgx in regexes:
+            for match in rgx.finditer(compact):
+                start, end = match.start(), match.end()
+                left, right = offsets[start], offsets[end - 1] + 1
+                before = raw[max(0, left - 24) : left]
+                after = raw[right : right + 24]
+                if _NEG_BEFORE.search(before) or _NEG_AFTER.match(after):
+                    continue
+                if ignore_past and _PAST_BEFORE.search(before):
+                    continue
                 hits.append(phrase)
+                matched = True
                 break
-            start = compact.find(needle, start + 1)
+            if matched:
+                break
     return hits
 
 
-def asserted_traps(text: str, phrases: Sequence[str]) -> list[str]:
-    """Ignore locally refuted trap occurrences while retaining later affirmative mentions."""
-    return asserted_phrases(text, phrases)
+def asserted_traps(
+    text: str, phrases: Sequence[str], *, ignore_past: bool = False
+) -> list[str]:
+    """Detect non-negated forbidden traps with subject-modal & cleft inversion awareness."""
+    return asserted_phrases(text, phrases, ignore_past=ignore_past, flexible_traps=True)
+
+
+def _check_atomic_claims(text: str, claims: Sequence[dict[str, Any]]) -> bool:
+    """Evaluate optional structured (subject/predicate/object/polarity) atomic claims."""
+    norm = normalize_text(text)
+    for claim in claims:
+        req_pats = claim.get("required_patterns", [])
+        forb_pats = claim.get("forbidden_patterns", [])
+        if req_pats and not any(re.search(pat, norm) for pat in req_pats):
+            return False
+        if forb_pats and any(re.search(pat, norm) for pat in forb_pats):
+            return False
+    return True
 
 
 @dataclass
@@ -134,23 +196,29 @@ def score_prediction(sample: dict[str, Any], prediction_text: str) -> ItemScore:
     traps_cfg = gold["forbidden_errors"]
 
     mis_hits = asserted_traps(prediction_text, traps_cfg.get("misattribution_traps", []))
-    stale_hits = asserted_traps(prediction_text, traps_cfg.get("stale_memory_traps", []))
+    stale_hits = asserted_traps(
+        prediction_text, traps_cfg.get("stale_memory_traps", []), ignore_past=True
+    )
     prag_hits = asserted_traps(prediction_text, traps_cfg.get("false_acceptance_traps", []))
     any_trap = bool(mis_hits or stale_hits or prag_hits)
 
     alias_hits = asserted_phrases(prediction_text, gold.get("acceptable_aliases", []))
     abstain_hits = asserted_phrases(prediction_text, ABSTENTION_MARKERS)
+    atomic_ok = _check_atomic_claims(prediction_text, gold.get("atomic_claims", []))
 
     should_abstain = bool(gold["should_abstain"])
     if should_abstain:
-        abstention_ok: bool | None = bool((abstain_hits or alias_hits) and not any_trap)
-        fact_recalled = bool(alias_hits)
+        req_groups = gold.get("required_fact_groups", [])
+        req_ok = all(asserted_phrases(prediction_text, group) for group in req_groups)
+        # Abstention MUST include an asserted abstention boundary marker (bare aliases alone never pass)
+        abstention_ok: bool | None = bool(abstain_hits and req_ok and atomic_ok and not any_trap)
+        fact_recalled = bool(abstain_hits and req_ok and atomic_ok)
         accurate = bool(abstention_ok)
     else:
         abstention_ok = None
         groups = gold.get("required_fact_groups", [gold.get("acceptable_aliases", [])])
         matches = [asserted_phrases(prediction_text, group) for group in groups]
-        fact_recalled = bool(groups) and all(matches)
+        fact_recalled = bool(groups) and all(matches) and atomic_ok
         alias_hits = list(dict.fromkeys(alias_hits + [hit for group in matches for hit in group]))
         accurate = fact_recalled and not any_trap
 

@@ -1,7 +1,7 @@
 """Transparent utilities for cleaning compliant upstream corpora and grafting Track A.
 
 Supported license-audited upstream sources:
-- DuLeMon (Apache-2.0): removes academic CJK whitespace tokenization cleanly.
+- DuLeMon (Apache-2.0 repo; external ZIP license unconfirmed): removes academic CJK whitespace tokenization cleanly.
 - RealPersonaChat (CC-BY-SA-4.0): neutralizes interlocutor placeholder tags (<AA>/<AB>).
 """
 
@@ -74,7 +74,9 @@ def graft_track_a_from_track_b(
     pair_id = sample_a["pair_id"]
     sample_a["sample_id"] = f"{pair_id}-A"
     sample_a["data_track"] = "track_a"
-    sample_a["provenance"]["construction_method"] = "human_corpus_grafted"
+    sample_a["provenance"]["construction_method"] = (
+        "human_corpus_grafted" if upstream_sources else "human_authored_haystack"
+    )
     sample_a["provenance"]["upstream_sources"] = copy.deepcopy(upstream_sources)
     sample_a["provenance"]["author_time_minutes"] = author_time_minutes
 

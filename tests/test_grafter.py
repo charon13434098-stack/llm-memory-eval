@@ -55,7 +55,7 @@ class TestGrafter(unittest.TestCase):
             upstream_sources=[
                 {
                     "dataset": "DuLeMon",
-                    "license": "Apache-2.0",
+                    "license": "Apache-2.0-repo-zip-unconfirmed",
                     "dialogue_ids": ["self/test.json#sample"],
                     "sanitization_notes": "Unit test neutral weather snippet.",
                 }

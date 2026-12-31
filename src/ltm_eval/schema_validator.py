@@ -30,7 +30,7 @@ def project_file(relative: str) -> Path:
 
 SCHEMA = json.loads(project_file("schemas/memory_sample.schema.json").read_text(encoding="utf-8"))
 APPROVED_UPSTREAM = {
-    "DuLeMon": "Apache-2.0",
+    "DuLeMon": "Apache-2.0-repo-zip-unconfirmed",
     "RealPersonaChat": "CC-BY-SA-4.0",
 }
 
@@ -132,12 +132,20 @@ def validate_sample(sample: dict[str, Any], source_label: str = "") -> list[str]
     if sid != sample["pair_id"] + ("-A" if is_a else "-B"):
         fail("sample_id must match pair_id and data_track")
     prov = sample["provenance"]
-    method = "human_corpus_grafted" if is_a else "human_authored_concise"
-    if prov["construction_method"] != method:
-        fail(f"{track} requires construction_method={method}")
     sources = prov["upstream_sources"]
-    if bool(sources) != is_a:
-        fail("Only Track A must declare audited upstream_sources")
+    if is_a:
+        allowed_methods = {"human_corpus_grafted", "human_authored_haystack"}
+        if prov["construction_method"] not in allowed_methods:
+            fail(f"{track} requires construction_method in {sorted(allowed_methods)}")
+        if prov["construction_method"] == "human_corpus_grafted" and not sources:
+            fail("Track A human_corpus_grafted must declare audited upstream_sources")
+        if prov["construction_method"] == "human_authored_haystack" and sources:
+            fail("Track A human_authored_haystack must have empty upstream_sources")
+    else:
+        if prov["construction_method"] != "human_authored_concise":
+            fail(f"{track} requires construction_method=human_authored_concise")
+        if sources:
+            fail("Only Track A human_corpus_grafted may declare audited upstream_sources")
     declared = set()
     for src in sources:
         ds = src["dataset"]
@@ -200,10 +208,9 @@ def validate_sample(sample: dict[str, Any], source_label: str = "") -> list[str]
         check_terms("required_fact_groups", group)
     for name, phrases in gold["forbidden_errors"].items():
         check_terms(name, phrases)
-    if not gold["should_abstain"]:
-        score = score_prediction(sample, gold["primary_answer"])
-        if not score.accurate or any(score.triggered_traps.values()):
-            fail(f"gold_answer.primary_answer fails self-scoring, traps={score.triggered_traps}")
+    score = score_prediction(sample, gold["primary_answer"])
+    if not score.accurate or any(score.triggered_traps.values()):
+        fail(f"gold_answer.primary_answer fails self-scoring, traps={score.triggered_traps}")
     return errors
 
 

@@ -130,11 +130,31 @@ def test_attribution_diagnostics_reports_label_bias_wilson_and_baselines():
     assert holdout["by_gold_label"]["B"]["accepted"] == 23
     assert holdout["by_gold_label"]["B"]["deferred_bb"] == 9
     assert holdout["baselines"] == {
+        "exact_quote_lookup_correct": None,
+        "exact_quote_lookup_status": "unverified_without_source_archives",
         "turn_parity_correct": 64,
         "constant_b_correct": 32,
         "total": 64,
+    }
+    assert holdout["posthoc_b_only_candidate"] == {
+        "exploratory_posthoc": True,
+        "calls": 114,
+        "full_swap_calls": 128,
+        "call_reduction_pct": 10.94,
+        "accepted": 40,
+        "kept_correct": 37,
+        "kept_errors": 3,
+        "deferred": 24,
     }
     pairs = summary["pairs"]["diagnostics"]
     assert pairs["by_gold_label"]["A"]["first_correct"] == 13
     assert pairs["by_gold_label"]["B"]["first_correct"] == 31
     assert pairs["baselines"]["turn_parity_correct"] == 64
+
+    # All-B edge case yields kept_accuracy=None and must not crash formatting
+    all_b_rows = [
+        {"gold": "A" if i % 2 == 0 else "B", "turn": i + 1, "responses": [{"content": "B"}, {"content": "B"}]}
+        for i in range(4)
+    ]
+    edge = study.attribution_diagnostics(all_b_rows)
+    assert edge["kept_accuracy"] is None and edge["kept_wilson_95"] is None

@@ -53,6 +53,22 @@ def test_self_score_invariant_for_traps_and_missing_groups():
     gold["primary_answer"] = "上海请避开螃蟹，不能吃虾"
     assert any("self-scoring" in msg for msg in validate_sample(sample))
 
+    # Abstention items must also pass gold self-scoring (flipping should_abstain without abstention text fails)
+    abstain_bad = copy.deepcopy(load_jsonl(TRACK_B_PATH)[0])
+    abstain_bad["gold_answer"]["should_abstain"] = True
+    assert any("self-scoring" in msg for msg in validate_sample(abstain_bad))
+
+
+def test_track_a_allows_human_authored_original_haystack():
+    sample = copy.deepcopy(load_jsonl(TRACK_A_PATH)[0])
+    sample["provenance"]["construction_method"] = "human_authored_haystack"
+    sample["provenance"]["upstream_sources"] = []
+    for sess in sample["sessions"]:
+        for turn in sess["turns"]:
+            if turn["source_tag"].startswith("upstream_"):
+                turn["source_tag"] = "human_original_haystack"
+    assert validate_sample(sample) == []
+
 
 def test_mirror_semantics_and_remapped_evidence():
     b, a = load_jsonl(TRACK_B_PATH), load_jsonl(TRACK_A_PATH)

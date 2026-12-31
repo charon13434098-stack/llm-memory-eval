@@ -121,9 +121,20 @@ class ReportTests(unittest.TestCase):
         self.assertIsNone(items["S0"]["missing_evidence"])
         # Exercise a scoring branch absent from the exemplar set, in memory only.
         pred = mock(B[0], "住在苏州")
+        abstain_gold = "记录中未提及相关信息，无法确认。"
         with (
-            patch.dict(gold, should_abstain=True),
-            patch.dict(A[0]["gold_answer"], should_abstain=True),
+            patch.dict(
+                gold,
+                should_abstain=True,
+                primary_answer=abstain_gold,
+                required_fact_groups=[["未提及", "无法确认"]],
+            ),
+            patch.dict(
+                A[0]["gold_answer"],
+                should_abstain=True,
+                primary_answer=abstain_gold,
+                required_fact_groups=[["未提及", "无法确认"]],
+            ),
         ):
             result = report.analyze(B, A, [pred], demo=True)
             self.assertFalse(result["items"][0]["abstention_correct"])

@@ -40,7 +40,7 @@ Every core scenario (`PAIR-001` through `PAIR-048`) exists in two strictly paire
 | Track | Construction Method | Avg. Length Target | Noise Profile | Primary Diagnostic Role |
 | :--- | :--- | :--- | :--- | :--- |
 | **Track B** | 100% human-authored concise minimal-pair dialogue | 500–1,000 tokens | Low noise, high signal density | Isolates **core cognitive / pragmatic / attribution failures** independent of context length. |
-| **Track A** | Same human probe grafted into sanitized `DuLeMon` / `RealPersonaChat` multi-session background | 1,800–3,800 tokens | Natural human chitchat, topic drift, colloquial ellipsis | Measures **context-noise degradation & long-horizon recall drop** under realistic conversational clutter. |
+| **Track A** | Same human probe grafted into sanitized `RealPersonaChat` (`CC-BY-SA-4.0`) or original `human_authored_haystack` multi-session background (exemplar fixtures retain a sanitized `DuLeMon` reference sample; formal Chinese collection uses original human-authored haystacks to avoid redistributing unconfirmed-license ZIP excerpts) | 1,800–3,800 tokens | Natural human chitchat, topic drift, colloquial ellipsis | Measures **context-noise degradation & long-horizon recall drop** under realistic conversational clutter. |
 
 ### Orthogonal Quota Matrix (48 Pairs = 96 Items)
 

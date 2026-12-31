@@ -113,15 +113,24 @@ def read_rules(path):
     ]
 
 
-def agreement(rows):
+def agreement(rows, *, exclude_placeholders: bool = False):
+    active_rows = (
+        [
+            r
+            for r in rows
+            if not str(r.get("adjudication_notes", "")).strip().startswith("Exemplar placeholder:")
+        ]
+        if exclude_placeholders
+        else rows
+    )
     results = {"disagreements": {}, "eligible_pairs": {}, "observed_agreement": {}}
     for name in LABELS:
-        a, b = ([row[f"annotator_{i}_{name}"] or "" for row in rows] for i in (1, 2))
+        a, b = ([row[f"annotator_{i}_{name}"] or "" for row in active_rows] for i in (1, 2))
         stats = agreement_stats(a, b)
         results[name + "_kappa"] = stats["kappa"]
         for key in ("eligible_pairs", "observed_agreement"):
             results[key][name] = stats[key]
-        for row, left, right in zip(rows, a, b):
+        for row, left, right in zip(active_rows, a, b):
             if left.strip() and right.strip() and left.strip() != right.strip():
                 results["disagreements"].setdefault(row.get("sample_id", "?"), []).append(name)
     results["counts"] = results["eligible_pairs"]  # compatibility with earlier workbench clients
@@ -327,15 +336,24 @@ class Workbench:
                     for session in s.get("sessions", [])
                 ]
                 query = {k: s["query"][k] for k in ("timestamp", "language", "text")} if s else None
+                blind_code = "BLIND-" + hashlib.sha256(sid.encode("utf-8")).hexdigest()[:6].upper()
                 tasks.append(
                     {
                         "sample_id": sid,
+                        "blind_code": blind_code,
                         "sessions": sessions,
                         "query": query,
                         "completed": completed(row),
                     }
                 )
-            return 200, {"tasks": tasks, "revision": revision}
+            if body.get("shuffle"):
+                tasks.sort(key=lambda item: item["blind_code"])
+            return 200, {
+                "tasks": tasks,
+                "revision": revision,
+                "status_options": ["active", "superseded", "revoked", "hypothetical_non_fact"],
+                "entity_options": ["用户本人", "助手", "第三者（请注明）"],
+            }
         if method == "GET" and path == "/api/iaa":
             return 200, dict(rows=rows, revision=revision, **agreement(rows))
         if method != "POST" or path not in {
