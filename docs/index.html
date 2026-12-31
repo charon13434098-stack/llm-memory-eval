@@ -3,295 +3,397 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>模型记住了“调去大阪”，却把同事的调动算在了用户头上 · LLM Memory Evaluation</title>
+<title>模型记住了「调去大阪」，却把同事的调动算在了用户头上</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@300;400;500;600&family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
+    /* Dark Gallery Plate */
+    --dark-bg: #0c0d0f;
+    --dark-surface: #14161a;
+    --dark-ink: #f5f3ee;
+    --dark-ink-2: #98968f;
+    --dark-ink-3: #64635e;
+    --dark-rule: rgba(245, 243, 238, 0.11);
+    --dark-rule-strong: rgba(245, 243, 238, 0.28);
+    --dark-err: #e85848;
+    --dark-err-wash: rgba(232, 88, 72, 0.14);
+
+    /* White-Cube Monograph Plate */
     --paper: #ffffff;
-    --surface: #f7f7f7;
-    --surface-hover: #efefef;
-    --ink: #111111;
-    --ink-2: #444444;
-    --ink-3: #6e6e6e;
-    --rule: #e4e4e4;
-    --rule-strong: #111111;
-    --error: #c81e1e;
-    --error-wash: #fdf2f2;
-    --error-line: #f2c2c2;
-    --deferred: #9a9a9a;
-    --sans: "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
-    --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, monospace;
-    --measure: 680px;
-    --wide: 980px;
+    --paper-tint: #f7f7f5;
+    --ink: #141413;
+    --ink-2: #52514d;
+    --ink-3: #8c8b85;
+    --rule: #e6e5e0;
+    --rule-strong: #141413;
+    --err: #bc2f24;
+    --err-wash: rgba(188, 47, 36, 0.08);
+
+    /* Typography */
+    --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", "Hiragino Mincho ProN", Georgia, serif;
+    --sans: "Inter", "PingFang SC", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", "SF Mono", Menlo, monospace;
+
+    --container: 1120px;
   }
 
   *, *::before, *::after { box-sizing: border-box; }
   html {
-    background: var(--paper);
+    background: var(--dark-bg);
     color: var(--ink);
     font-family: var(--sans);
-    font-size: 16px;
-    line-height: 1.8;
+    font-size: 15.5px;
+    line-height: 1.85;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
     overflow-x: hidden;
   }
   body {
     margin: 0;
-    padding: 0 0 96px;
+    padding: 0;
     background: var(--paper);
     overflow-x: hidden;
   }
   svg { display: block; max-width: 100%; height: auto; }
+  [id] { scroll-margin-top: 72px; }
 
-  /* ---- Top Hairline Masthead ---- */
-  .masthead {
+  .container {
+    max-width: calc(var(--container) + 64px);
+    margin: 0 auto;
+    padding: 0 32px;
+  }
+
+  /* Semantic Inline Emphasis (Figure-Ground Pop without Ugly Boxes) */
+  .hi-dark { color: var(--dark-ink); font-weight: 500; }
+  .hi-dark-err { color: var(--dark-err); font-weight: 500; }
+  .hi-light { color: var(--ink); font-weight: 500; }
+  .hi-light-err { color: var(--err); font-weight: 500; }
+  .mono-inline { font-family: var(--mono); font-size: 0.88em; color: inherit; }
+
+  /* =========================================================
+     TOP BAR
+     ========================================================= */
+  .topbar {
     position: sticky;
     top: 0;
-    z-index: 40;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(6px);
-    border-bottom: 1px solid var(--rule);
+    z-index: 50;
+    background: rgba(12, 13, 15, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--dark-rule);
   }
-  .masthead-inner {
-    max-width: calc(var(--wide) + 48px);
+  .topbar-inner {
+    max-width: calc(var(--container) + 64px);
     margin: 0 auto;
-    padding: 0 24px;
-    height: 48px;
+    padding: 0 32px;
+    height: 54px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 24px;
   }
-  .brand {
+  .wordmark {
     font-family: var(--mono);
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--ink);
+    font-size: 11.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dark-ink);
     text-decoration: none;
-    letter-spacing: -0.01em;
     white-space: nowrap;
   }
-  .brand:hover { text-decoration: underline; text-underline-offset: 4px; }
-  .toc-nav {
+  .nav-links {
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 28px;
     overflow-x: auto;
     scrollbar-width: none;
-    min-width: 0;
   }
-  .toc-nav::-webkit-scrollbar { display: none; }
-  .toc-nav a {
-    font-size: 13px;
-    color: var(--ink-3);
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links a {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.05em;
+    color: var(--dark-ink-2);
     text-decoration: none;
     white-space: nowrap;
-    padding: 4px 0;
-    transition: color 120ms ease;
+    transition: color 160ms ease;
   }
-  .toc-nav a:hover { color: var(--ink); }
+  .nav-links a:hover { color: var(--dark-ink); }
 
-  /* ---- Editorial Columns ---- */
-  .prose {
-    max-width: calc(var(--measure) + 48px);
-    margin: 0 auto;
-    padding: 0 24px;
-    position: relative;
+  /* =========================================================
+     PLATE 01: OBSIDIAN EXHIBITION OPENING
+     ========================================================= */
+  .plate-hero {
+    background: var(--dark-bg);
+    color: var(--dark-ink);
+    padding: 96px 0 88px;
   }
-  .wide {
-    max-width: calc(var(--wide) + 48px);
-    margin: 0 auto;
-    padding: 0 24px;
-  }
-  [id] { scroll-margin-top: 64px; }
-
-  /* ---- Essay Hero (Pure Typography, Zero Cards) ---- */
-  .hero {
-    padding-top: 60px;
-    padding-bottom: 24px;
-  }
-  .hero-kicker {
+  .folio-tag {
     font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-3);
-    margin: 0 0 16px;
-    letter-spacing: 0.01em;
-  }
-  .hero h1 {
-    font-size: clamp(26px, 4vw, 41px);
-    line-height: 1.24;
-    letter-spacing: -0.025em;
-    font-weight: 700;
-    margin: 0 0 20px;
-    color: var(--ink);
-  }
-  .hero-deck {
-    font-size: 17.5px;
-    line-height: 1.75;
-    color: var(--ink-2);
-    margin: 0 0 28px;
-    font-weight: 400;
-  }
-  .hero-meta {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dark-ink-3);
+    margin: 0 0 32px;
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 22px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-3);
-    padding: 12px 0;
-    border-top: 1px solid var(--rule);
-    border-bottom: 1.5px solid var(--rule-strong);
+    gap: 8px 20px;
   }
-  .hero-meta a {
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .hero-title {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+    font-weight: 400;
+    font-size: clamp(24px, 4.4vw, 54px);
+    line-height: 1.28;
+    letter-spacing: -0.015em;
+    color: var(--dark-ink);
+    margin: 0 0 28px;
+    max-width: 880px;
+  }
+  .hero-lead {
+    font-size: 16px;
+    font-weight: 300;
+    line-height: 1.9;
+    color: var(--dark-ink-2);
+    max-width: 620px;
+    margin: 0 0 64px;
   }
 
-  /* ---- Inline Typographic Findings Strip (Single Baseline, Zero Boxes) ---- */
-  .key-numbers {
+  /* Opening Diptych */
+  .diptych {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 26px;
-    padding: 26px 0 22px;
-    border-bottom: 1px solid var(--rule);
-    margin-bottom: 36px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-top: 1px solid var(--dark-rule);
+    padding-top: 34px;
   }
-  .kn-value {
+  .diptych-col { padding-right: 44px; }
+  .diptych-col + .diptych-col {
+    padding-right: 0;
+    padding-left: 44px;
+    border-left: 1px solid var(--dark-rule);
+  }
+  .diptych-kicker {
     font-family: var(--mono);
-    font-variant-numeric: tabular-nums;
-    font-size: clamp(20px, 2.25vw, 25px);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.2;
-    color: var(--ink);
-    margin: 0 0 8px;
-    white-space: nowrap;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--dark-ink-3);
+    margin: 0 0 16px;
   }
-  .kn-value.is-err { color: var(--error); }
-  .kn-desc {
+  .diptych-quote {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(18px, 1.85vw, 23.5px);
+    line-height: 1.65;
+    color: var(--dark-ink);
+    margin: 0 0 16px;
+  }
+  .err-stroke-dark {
+    background: var(--dark-err-wash);
+    border-bottom: 1.5px solid var(--dark-err);
+    padding: 1px 4px 2px;
+    color: #ffe2de;
+  }
+  .diptych-note {
     font-size: 13px;
-    line-height: 1.58;
-    color: var(--ink-2);
+    line-height: 1.75;
+    color: var(--dark-ink-2);
     margin: 0;
   }
 
-  /* ---- Essay Typography & Distill-Style Sidenotes ---- */
-  .chapter { margin-top: 56px; }
-  .chapter-num {
+  /* Hero 2-Discovery Thesis Spine */
+  .thesis-spine {
+    margin-top: 56px;
+    border-top: 1px solid var(--dark-rule-strong);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .thesis-item {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    padding: 24px 40px 20px 0;
+    transition: opacity 160ms ease;
+  }
+  .thesis-item + .thesis-item {
+    padding-right: 0;
+    padding-left: 40px;
+    border-left: 1px solid var(--dark-rule);
+  }
+  .thesis-item:hover { opacity: 0.8; }
+  .thesis-kicker {
     font-family: var(--mono);
-    font-size: 12px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--dark-err);
+    margin: 0 0 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .thesis-kicker .arrow { color: var(--dark-ink-2); }
+  .thesis-claim {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+    font-size: 21px;
+    font-weight: 400;
+    line-height: 1.42;
+    color: var(--dark-ink);
+    margin: 0 0 8px;
+  }
+  .thesis-proof {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--dark-ink-2);
+    margin: 0;
+  }
+
+  /* =========================================================
+     PLATE 02: WHITE-CUBE MONOGRAPH — ACT I (INTERACTIVE SPOTLIGHT TRACE)
+     ========================================================= */
+  .plate-light {
+    background: var(--paper);
+    color: var(--ink);
+    padding: 116px 0 124px;
+  }
+  .editorial-grid {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    gap: 56px;
+    align-items: start;
+  }
+  .rail { position: sticky; top: 82px; }
+  .rail-num {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum" 1, "tnum" 1;
+    font-size: 46px;
+    font-weight: 300;
+    line-height: 1;
+    color: var(--ink);
+    margin: 0 0 14px;
+  }
+  .rail-title {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin: 0 0 18px;
+  }
+  .rail-note {
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--ink-3);
+    margin: 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+  }
+  .section-heading {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+    font-weight: 400;
+    font-size: clamp(26px, 3vw, 36px);
+    line-height: 1.32;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin: 0 0 22px;
+    text-wrap: balance;
+  }
+  .prose-lead {
+    max-width: 640px;
+    font-size: 15.5px;
+    line-height: 1.9;
+    color: var(--ink-2);
+    margin: 0 0 40px;
+  }
+
+  /* Two Interactive Specimen Tabs */
+  .story-shortcuts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    border-top: 1.5px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 0;
+  }
+  .story-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    text-align: left;
+    padding: 20px 28px 18px 0;
+    cursor: pointer;
+    position: relative;
+    transition: opacity 160ms ease;
+  }
+  .story-btn + .story-btn {
+    padding-right: 0;
+    padding-left: 28px;
+    border-left: 1px solid var(--rule);
+  }
+  .story-btn:hover { opacity: 0.78; }
+  .story-btn[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 28px; top: -1.5px;
+    height: 2.5px;
+    background: var(--err);
+  }
+  .story-btn + .story-btn[aria-pressed="true"]::before { left: 28px; right: 0; }
+  .sb-tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
     color: var(--ink-3);
     display: block;
     margin-bottom: 6px;
   }
-  h2 {
-    font-size: clamp(21px, 2.6vw, 27px);
-    line-height: 1.32;
-    letter-spacing: -0.02em;
-    font-weight: 700;
-    margin: 0 0 18px;
+  .story-btn[aria-pressed="true"] .sb-tag { color: var(--err); }
+  .sb-title {
+    font-family: var(--serif);
+    font-size: 19px;
+    font-weight: 400;
+    line-height: 1.38;
     color: var(--ink);
+    display: block;
+    margin-bottom: 4px;
   }
-  h3 {
-    font-size: 15.5px;
-    line-height: 1.45;
-    font-weight: 700;
-    margin: 26px 0 10px;
-    color: var(--ink);
-  }
-  p {
-    margin: 0 0 18px;
-    color: var(--ink-2);
-  }
-  p strong { color: var(--ink); font-weight: 600; }
-  code {
-    font-family: var(--mono);
-    font-size: 0.86em;
-    background: var(--surface);
-    padding: 1px 4px;
-    color: var(--ink);
-  }
-  .err-text { color: var(--error); font-weight: 600; }
-  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-
-  .sidenote {
-    margin: 12px 0 20px;
-    padding: 10px 0 10px 14px;
-    border-left: 2px solid var(--rule);
-    font-size: 13px;
-    line-height: 1.62;
-    color: var(--ink-3);
-  }
-  @media (min-width: 1220px) {
-    .sidenote {
-      float: right;
-      clear: right;
-      width: 220px;
-      margin: 4px -260px 16px 0;
-      padding: 8px 0 0;
-      border-left: none;
-      border-top: 1px solid var(--rule);
-      font-size: 12.5px;
-    }
-  }
-
-  /* ---- Wide Figure Frame (Top & Bottom Hairlines Only) ---- */
-  .figure {
-    margin: 32px 0 42px;
-    padding: 22px 0 20px;
-    border-top: 1.5px solid var(--rule-strong);
-    border-bottom: 1px solid var(--rule);
-  }
-  .fig-header {
-    margin-bottom: 16px;
-  }
-  .fig-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--ink);
-    margin: 0;
-  }
-  .fig-sub {
-    font-size: 13px;
-    color: var(--ink-3);
-    margin: 4px 0 0;
-    line-height: 1.55;
-  }
-  .fig-caption {
-    margin: 16px 0 0;
+  .sb-sub {
     font-size: 12.5px;
-    line-height: 1.62;
+    line-height: 1.55;
     color: var(--ink-3);
+    display: block;
   }
 
-  /* ---- Minimalist Underlined Controls (Zero Pills) ---- */
-  .control-bar {
+  /* =========================================================
+     INTERACTIVE 3-STEP SPOTLIGHT TRACE CONTROLLER (ACT I FOCUS ENGINE)
+     ========================================================= */
+  .trace-dock {
+    background: var(--paper-tint);
+    border-bottom: 1px solid var(--rule);
+    padding: 22px 24px 20px;
+    margin-bottom: 32px;
+  }
+  .trace-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 10px 24px;
-    padding-bottom: 10px;
-    margin-bottom: 18px;
-    border-bottom: 1px solid var(--rule);
+    gap: 12px 20px;
+    margin-bottom: 16px;
   }
-  .seg-group {
+  .trace-steps {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 16px;
-    min-width: 0;
+    gap: 6px 20px;
   }
-  .seg-label {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink-3);
-    margin-right: 2px;
-  }
-  .seg-btn {
+  .step-pill {
     appearance: none;
     background: none;
     border: none;
@@ -301,31 +403,123 @@
     font-size: 13px;
     color: var(--ink-3);
     cursor: pointer;
-    transition: color 120ms ease, border-color 120ms ease;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    transition: color 140ms ease, border-color 140ms ease;
   }
-  .seg-btn:hover { color: var(--ink); }
-  .seg-btn[aria-pressed="true"] {
+  .step-pill:hover { color: var(--ink); }
+  .step-pill[aria-pressed="true"] {
     color: var(--ink);
     font-weight: 600;
-    border-bottom-color: var(--ink);
+    border-bottom-color: var(--err);
   }
-  .action-link {
+  .step-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .step-pill[aria-pressed="true"] .step-num { color: var(--err); }
+
+  .trace-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .next-step-btn {
     appearance: none;
-    background: none;
-    border: 1px solid var(--rule);
-    padding: 3px 9px;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1px solid var(--ink);
+    padding: 6px 14px;
     font-family: var(--mono);
     font-size: 11.5px;
-    color: var(--ink);
+    letter-spacing: 0.03em;
     cursor: pointer;
-    transition: border-color 120ms ease, background 120ms ease;
+    transition: opacity 150ms ease;
     white-space: nowrap;
   }
-  .action-link:hover {
-    border-color: var(--ink);
-    background: var(--surface);
+  .next-step-btn:hover { opacity: 0.82; }
+
+  .trace-narrative {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px 18px;
+    align-items: baseline;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
   }
-  .inline-toggle {
+  .tn-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--err);
+    white-space: nowrap;
+  }
+  .tn-kicker.is-free { color: var(--ink-3); }
+  .tn-text {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+    font-size: clamp(18px, 1.85vw, 22px);
+    line-height: 1.48;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  /* Quiet Strategy / Track Bar (Secondary, below Trace Dock) */
+  .specimen-bar {
+    padding: 0 0 14px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 24px;
+  }
+  .spec-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 20px;
+  }
+  .spec-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    text-transform: uppercase;
+  }
+  .txt-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 3px 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--ink-3);
+    cursor: pointer;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 140ms ease;
+  }
+  .txt-btn:hover { color: var(--ink); }
+  .txt-btn[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
+  .txt-btn[aria-pressed="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: -2px;
+    height: 1.5px;
+    background: var(--ink);
+  }
+  .pip { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+  .pip.pass { background: var(--ink); }
+  .pip.fail { background: var(--err); }
+  .pip-star { font-family: var(--mono); font-size: 11px; color: var(--err); margin-left: -2px; }
+  .quiet-action {
     appearance: none;
     background: none;
     border: none;
@@ -333,876 +527,1080 @@
     font-family: var(--mono);
     font-size: 11.5px;
     color: var(--ink-2);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    border-bottom: 1px solid var(--rule-strong);
     cursor: pointer;
-    white-space: nowrap;
   }
-  .inline-toggle:hover { color: var(--ink); }
+  .quiet-action:hover { opacity: 0.6; }
 
-  /* ---- Figure 1: 4x4 Archived Matrix ---- */
-  .matrix-wrap {
-    overflow-x: auto;
-    margin-bottom: 22px;
-    -webkit-overflow-scrolling: touch;
-  }
-  .matrix-table {
-    width: 100%;
-    min-width: 600px;
-    border-collapse: collapse;
-    font-size: 13px;
-  }
-  .matrix-table th {
-    text-align: left;
-    font-weight: 600;
-    color: var(--ink-3);
-    font-size: 12px;
-    padding: 6px 8px 8px;
-    border-bottom: 1px solid var(--rule);
-    white-space: nowrap;
-  }
-  .matrix-table td {
-    padding: 4px 6px;
-    border-bottom: 1px solid var(--rule);
-    vertical-align: middle;
-  }
-  .matrix-row-label {
-    font-weight: 500;
-    color: var(--ink);
-    white-space: nowrap;
-    padding-right: 14px;
-  }
-  .matrix-row-sub {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--ink-3);
-    margin-left: 6px;
-  }
-  .mcell {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    width: 100%;
-    padding: 5px 8px;
-    border: 1px solid transparent;
-    background: transparent;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-2);
-    cursor: pointer;
-    text-align: left;
-    transition: background 120ms ease, border-color 120ms ease;
-  }
-  .mcell:hover { background: var(--surface); }
-  .mcell.is-active {
-    background: var(--surface);
-    border-color: var(--ink);
-    color: var(--ink);
-    font-weight: 600;
-  }
-  .dot-pass {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--ink); display: inline-block; flex-shrink: 0;
-  }
-  .dot-fail {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--error); display: inline-block; flex-shrink: 0;
-  }
-  .trunc-star { color: var(--error); font-weight: 700; }
-
-  /* ---- Figure 1: Two-Column Script & Forensics ---- */
-  .case-grid {
+  /* Open Bilingual Proofreading Spread with Live Spotlight Dimming */
+  .spread {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-    gap: 32px;
     align-items: start;
   }
-  .pane-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 6px 12px;
-    padding-bottom: 8px;
-    margin-bottom: 10px;
-    border-bottom: 1px solid var(--rule);
-  }
-  .pane-title {
-    font-family: var(--mono);
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ink);
-    margin: 0;
-  }
-  .pane-sub {
-    font-size: 12px;
-    color: var(--ink-3);
-    display: inline-flex;
-    align-items: baseline;
-    gap: 12px;
-  }
-
-  /* Playscript Transcript */
-  .transcript-scroll {
-    max-height: 680px;
-    overflow-y: auto;
-    padding-right: 4px;
-  }
-  .sess-header {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--ink-3);
-    padding: 10px 0 5px;
-    border-bottom: 1px dotted var(--rule);
-    margin-bottom: 4px;
-  }
-  .sess-header:first-child { padding-top: 2px; }
-  .turn-row {
-    display: grid;
-    grid-template-columns: 54px 34px minmax(0, 1fr);
-    gap: 8px;
-    padding: 5px 8px 5px 6px;
-    font-size: 13.5px;
-    line-height: 1.58;
-    border-left: 2.5px solid transparent;
-    transition: background 180ms ease, border-color 180ms ease;
-  }
-  .turn-row.is-evidence {
-    background: var(--surface);
-    border-left-color: var(--ink);
-  }
-  .turn-row.is-flash {
-    background: var(--error-wash);
-    border-left-color: var(--error);
-  }
-  .turn-id {
-    font-family: var(--mono);
-    font-size: 11px;
-    color: var(--ink-3);
-    padding-top: 2px;
-    white-space: nowrap;
-  }
-  .turn-role {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--ink-3);
-    padding-top: 1px;
-  }
-  .turn-row.is-evidence .turn-role,
-  .turn-row.is-evidence .turn-id { color: var(--ink); }
-  .turn-text { color: var(--ink-2); word-break: break-word; }
-  .turn-row.is-evidence .turn-text { color: var(--ink); }
-  .turn-collapsed-note {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink-3);
-    padding: 6px 10px;
-    margin: 4px 0;
-    background: var(--surface);
-    border-left: 2px solid var(--rule);
-  }
-
-  /* Model Output & Forensic Breakdown */
-  .qa-block { margin-bottom: 16px; }
-  .qa-label {
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink-3);
-    margin: 0 0 6px;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-  .qa-question {
-    font-size: 14.5px;
-    font-weight: 600;
-    color: var(--ink);
-    margin: 0 0 8px;
-    line-height: 1.55;
-  }
-  .qa-gold {
-    font-size: 13px;
-    color: var(--ink-2);
-    margin: 0;
-    padding-left: 12px;
-    border-left: 2px solid var(--rule);
-  }
-  .cite-btn {
-    appearance: none;
-    background: var(--surface);
-    border: 1px solid var(--rule);
-    padding: 0 5px;
-    margin: 0 2px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink);
-    cursor: pointer;
-    line-height: 1.55;
-  }
-  .cite-btn:hover { border-color: var(--ink); background: var(--surface-hover); }
-  .cite-btn.is-invalid { border-color: var(--error-line); color: var(--error); background: var(--error-wash); }
-
-  .pred-box {
-    padding: 13px 15px;
-    background: var(--surface);
-    border-left: 2.5px solid var(--ink);
-    font-size: 13.8px;
-    line-height: 1.7;
-    color: var(--ink);
-    white-space: pre-wrap;
-    word-break: break-word;
-  }
-  .pred-box.is-fail { border-left-color: var(--error); }
-  .hl-trap {
-    background: var(--error-wash);
-    border-bottom: 2px solid var(--error);
-    color: var(--error);
-    padding: 0 2px;
-  }
-  .hl-fact {
-    border-bottom: 1.5px solid var(--ink);
-    font-weight: 500;
-  }
-
-  .mem-details {
-    margin: 10px 0 14px;
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
-  }
-  .mem-details summary {
-    cursor: pointer;
-    padding: 7px 0;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-2);
-    list-style: none;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .mem-details summary::-webkit-details-marker { display: none; }
-  .mem-details summary::after { content: "展开 ▾"; color: var(--ink-3); }
-  .mem-details[open] summary::after { content: "收起 ▴"; }
-  .mem-pre {
-    margin: 0 0 10px;
-    padding: 10px 12px;
-    background: var(--surface);
-    font-family: var(--mono);
-    font-size: 11.8px;
-    line-height: 1.55;
-    max-height: 220px;
-    overflow: auto;
-    white-space: pre-wrap;
-    word-break: break-word;
-    color: var(--ink-2);
-  }
-
-  .kv-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-    margin-top: 12px;
-  }
-  .kv-table td {
-    padding: 6px 0;
-    border-bottom: 1px solid var(--rule);
-    vertical-align: top;
-  }
-  .kv-table tr:last-child td { border-bottom: none; }
-  .kv-k {
-    width: 96px;
-    font-family: var(--mono);
-    font-size: 11.5px;
-    color: var(--ink-3);
-    padding-right: 12px;
-    white-space: nowrap;
-  }
-  .kv-v { color: var(--ink); word-break: break-word; }
-
-  .editorial-note {
-    margin-top: 14px;
-    padding: 11px 14px;
-    border-left: 2.5px solid var(--error);
-    background: var(--error-wash);
-    font-size: 13px;
-    line-height: 1.6;
-    color: var(--ink);
-  }
-  .editorial-note.is-neutral {
-    border-left-color: var(--ink);
-    background: var(--surface);
-  }
-
-  /* ---- Figure 2: NYT Upshot Ordered 64-Dot Unit Plot & Wilson CI ---- */
-  .chart-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
-    gap: 32px;
-    align-items: start;
-  }
-  .svg-wrap { width: 100%; min-width: 0; }
-  .unit-dot {
-    cursor: pointer;
-    transition: fill 180ms ease, stroke 180ms ease;
-  }
-  .unit-dot:hover { stroke: var(--ink) !important; stroke-width: 2.2 !important; }
-  .unit-dot.is-selected { stroke: var(--ink) !important; stroke-width: 2.6 !important; }
-
-  .legend-inline {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 20px;
-    margin: 0 0 14px;
-    font-size: 12.5px;
-    color: var(--ink-2);
-  }
-  .lg-item { display: inline-flex; align-items: center; gap: 6px; }
-  .lg-dot { width: 9.5px; height: 9.5px; border-radius: 50%; display: inline-block; }
-  .lg-dot.kept { background: var(--ink); }
-  .lg-dot.err { background: var(--error); }
-  .lg-dot.def { background: #fff; border: 1.8px solid var(--deferred); }
-
-  .record-spotlight {
-    margin: 16px 0 18px;
-    padding: 13px 16px;
-    background: var(--surface);
-    border-left: 2.5px solid var(--ink);
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 10px 24px;
-    align-items: center;
-  }
-  .record-spotlight.is-err {
-    background: var(--error-wash);
-    border-left-color: var(--error);
-  }
-  .spot-meta {
-    font-family: var(--mono);
-    font-size: 11.8px;
-    color: var(--ink-3);
-    margin: 0 0 4px;
-  }
-  .spot-quote {
-    font-size: 15px;
-    font-weight: 500;
-    color: var(--ink);
-    margin: 0;
-    line-height: 1.55;
-    word-break: break-word;
-  }
-  .spot-verdict {
-    font-family: var(--mono);
-    font-size: 12.5px;
-    text-align: right;
-    white-space: nowrap;
-  }
-
-  /* Booktabs Tables */
-  .table-scroll {
-    max-height: 290px;
-    overflow: auto;
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
-    -webkit-overflow-scrolling: touch;
-  }
-  .table-x {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .booktabs {
-    width: 100%;
-    min-width: 580px;
-    border-collapse: collapse;
-    font-size: 12.8px;
-    font-variant-numeric: tabular-nums;
-  }
-  .booktabs th {
-    text-align: left;
-    font-weight: 600;
-    font-size: 11.8px;
-    color: var(--ink-3);
-    padding: 8px 10px;
-    border-bottom: 1.5px solid var(--rule-strong);
-    background: var(--paper);
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    white-space: nowrap;
-  }
-  .booktabs td {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--rule);
-    color: var(--ink-2);
-    vertical-align: top;
-  }
-  .booktabs tbody tr:last-child td { border-bottom: none; }
-  .booktabs tbody tr.is-click { cursor: pointer; }
-  .booktabs tbody tr.is-click:hover td { background: var(--surface); }
-  .booktabs tbody tr.is-selected td {
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: 500;
-  }
-  .booktabs .num-col { text-align: right; font-family: var(--mono); white-space: nowrap; }
-  .booktabs tr.is-highlight td { color: var(--ink); font-weight: 600; }
-  .sub-note {
-    display: block;
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 400;
-    color: var(--ink-3);
-    margin-top: 2px;
-  }
-
-  /* ---- Numbered Boundaries List ---- */
-  .limits-list {
-    margin: 18px 0 24px;
-    padding: 0;
-    list-style: none;
-    counter-reset: lim;
-  }
-  .limits-list li {
-    counter-increment: lim;
-    padding: 13px 0 13px 34px;
-    border-top: 1px solid var(--rule);
-    position: relative;
-    color: var(--ink-2);
-    font-size: 15px;
-  }
-  .limits-list li:last-child { border-bottom: 1px solid var(--rule); }
-  .limits-list li::before {
-    content: "0" counter(lim);
-    position: absolute;
-    left: 0;
-    top: 15px;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-3);
-  }
-
-  .code-block {
-    margin: 16px 0 20px;
-    padding: 13px 15px;
-    background: var(--surface);
-    border-left: 2px solid var(--ink);
-    font-family: var(--mono);
-    font-size: 12.2px;
-    line-height: 1.65;
-    overflow-x: auto;
-    color: var(--ink);
-  }
-
-  /* ---- Collapsible Bottom Appendix ---- */
-  .appendix {
-    margin-top: 52px;
-    border-top: 1.5px solid var(--rule-strong);
-    border-bottom: 1px solid var(--rule);
-  }
-  .appendix > summary {
-    cursor: pointer;
-    padding: 16px 0;
-    font-size: 15.5px;
-    font-weight: 700;
-    color: var(--ink);
-    list-style: none;
+  .spread-left { padding-right: 36px; }
+  .spread-right { padding-left: 36px; border-left: 1px solid var(--rule); }
+  .spread-head {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
     gap: 8px 16px;
+    padding-bottom: 12px;
+    margin-bottom: 18px;
+    border-bottom: 1px solid var(--rule);
   }
-  .appendix > summary::-webkit-details-marker { display: none; }
-  .appendix > summary .apx-hint {
+  .spread-kicker {
     font-family: var(--mono);
-    font-size: 11.8px;
-    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0.08em;
     color: var(--ink-3);
-  }
-  .appendix-body { padding: 4px 0 26px; }
-  .lookup-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-    gap: 24px;
-  }
-  .field-label {
-    display: block;
-    font-family: var(--mono);
-    font-size: 12px;
-    color: var(--ink-3);
-    margin-bottom: 6px;
-  }
-  textarea, input[type="text"] {
-    width: 100%;
-    font-family: var(--sans);
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--ink);
-    background: var(--paper);
-    border: 1px solid var(--rule);
-    padding: 10px 12px;
-    outline: none;
-  }
-  textarea:focus, input[type="text"]:focus { border-color: var(--ink); }
-  .lookup-result {
-    margin-top: 12px;
-    padding: 11px 14px;
-    background: var(--surface);
-    border-left: 2.5px solid var(--ink);
-    font-size: 13.5px;
-    line-height: 1.65;
+    text-transform: uppercase;
   }
 
-  .footer {
-    margin-top: 56px;
-    padding-top: 18px;
-    border-top: 1px solid var(--rule);
+  /* Playscript Dialogue with Spotlight Focus States */
+  .script-session {
     font-family: var(--mono);
-    font-size: 11.8px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
     color: var(--ink-3);
+    margin: 18px 0 8px;
+  }
+  .script-session:first-child { margin-top: 0; }
+  .script-turn {
+    display: grid;
+    grid-template-columns: 52px 34px minmax(0, 1fr);
+    gap: 10px;
+    padding: 9px 10px 9px 12px;
+    border-left: 2px solid transparent;
+    font-size: 14px;
+    line-height: 1.72;
+    color: var(--ink-2);
+    transition: opacity 240ms ease, background 240ms ease, border-color 240ms ease;
+  }
+  .script-turn.is-dim { opacity: 0.28; }
+  .script-turn.is-evidence { color: var(--ink); border-left-color: rgba(20, 20, 19, 0.35); }
+  .script-turn.is-spotlight {
+    opacity: 1 !important;
+    color: var(--ink);
+    background: var(--paper-tint);
+    border-left: 2.5px solid var(--ink);
+  }
+  .script-turn.is-spotlight-err {
+    opacity: 1 !important;
+    color: var(--ink);
+    background: var(--err-wash);
+    border-left: 2.5px solid var(--err);
+  }
+  .turn-anno {
+    grid-column: 1 / -1;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--err);
+    margin-top: 4px;
+    letter-spacing: 0.02em;
+  }
+  .turn-anno.is-ink { color: var(--ink); }
+  .st-id { font-family: var(--mono); font-size: 11px; padding-top: 3px; color: var(--ink-3); }
+  .script-turn.is-spotlight .st-id,
+  .script-turn.is-spotlight-err .st-id { color: var(--ink); font-weight: 500; }
+  .st-role { font-size: 12px; padding-top: 2px; color: var(--ink-3); }
+  .script-turn.is-spotlight .st-role,
+  .script-turn.is-spotlight-err .st-role { color: var(--ink); font-weight: 500; }
+  .st-body { word-break: break-word; }
+  .script-omitted {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    padding: 8px 0 8px 12px;
+    margin: 6px 0;
+    border-left: 1px dashed var(--rule);
+    opacity: 0.7;
+  }
+
+  /* Specimen Output with Live Spotlight Dimming */
+  .prompt-query {
+    font-family: var(--serif);
+    font-size: 17.5px;
+    line-height: 1.56;
+    color: var(--ink);
+    margin: 0 0 10px;
+  }
+  .gold-line {
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink-3);
+    margin: 0 0 18px;
+  }
+  .cite-jump {
+    appearance: none;
+    background: none;
+    border: none;
+    border-bottom: 1px solid var(--ink-3);
+    padding: 0 1px;
+    margin: 0 3px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .cite-jump.is-invalid { color: var(--err); border-bottom-color: var(--err); }
+
+  .verbatim-answer {
+    font-size: 14.2px;
+    line-height: 1.86;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-word;
+    padding: 18px 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 20px;
+    transition: color 240ms ease;
+  }
+  .verbatim-answer.is-spot-mode { color: rgba(20, 20, 19, 0.32); }
+  .verbatim-answer.is-spot-mode strong { color: rgba(20, 20, 19, 0.42); }
+  .proof-err {
+    color: var(--err);
+    background: var(--err-wash);
+    border-bottom: 2px solid var(--err);
+    padding: 1px 3px 1px;
+    font-weight: 500;
+  }
+  .proof-ok {
+    color: var(--ink);
+    border-bottom: 1px solid rgba(20, 20, 19, 0.35);
+  }
+  .proof-spot {
+    color: var(--err) !important;
+    background: var(--err-wash);
+    border-bottom: 2px solid var(--err);
+    padding: 1px 4px;
+    font-weight: 500;
+  }
+
+  .mem-drawer { margin: 0 0 18px; border-top: 1px solid var(--rule); }
+  .mem-drawer summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 10px 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-2);
+    display: flex;
+    justify-content: space-between;
+  }
+  .mem-drawer summary::-webkit-details-marker { display: none; }
+  .mem-drawer summary::after { content: "+"; font-size: 14px; color: var(--ink-3); }
+  .mem-drawer[open] summary::after { content: "−"; }
+  .mem-code {
+    margin: 0 0 14px;
+    padding: 14px 0 14px 16px;
+    border-left: 1.5px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--ink-2);
+    max-height: 240px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .mem-code.is-spot-mode { color: rgba(20, 20, 19, 0.32); }
+  .mem-spot-line {
+    display: inline;
+    background: var(--err-wash);
+    color: var(--err);
+    font-weight: 500;
+    padding: 1px 3px;
+  }
+
+  /* Gallery Wall Placard */
+  .placard {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px 18px;
+    font-size: 13px;
+    line-height: 1.65;
+  }
+  .placard-k { font-family: var(--mono); font-size: 11px; color: var(--ink-3); padding-top: 2px; }
+  .placard-v { color: var(--ink-2); }
+  .err-ink { color: var(--err); font-weight: 500; }
+
+  /* Subtle 16-Specimen Overview Drawer */
+  .all16-drawer { margin-top: 40px; border-top: 1px solid var(--rule); }
+  .all16-drawer summary {
+    cursor: pointer; list-style: none; padding: 14px 0;
+    font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.05em; color: var(--ink-3);
+    display: flex; justify-content: space-between;
+  }
+  .all16-drawer summary::-webkit-details-marker { display: none; }
+  .all16-drawer summary::after { content: "+"; font-size: 14px; }
+  .all16-drawer[open] summary::after { content: "−"; }
+  .all16-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px; background: var(--rule); border: 1px solid var(--rule); margin-bottom: 12px;
+  }
+  .all16-cell {
+    background: var(--paper); border: none; padding: 12px 14px; text-align: left; cursor: pointer;
+    font-family: var(--sans);
+  }
+  .all16-cell:hover { background: var(--paper-tint); }
+  .all16-cell.is-active { background: var(--paper-tint); box-shadow: inset 0 0 0 1px var(--ink); }
+  .a16-id { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); display: block; margin-bottom: 4px; }
+  .a16-status { font-size: 12.5px; color: var(--ink); display: inline-flex; align-items: center; gap: 6px; }
+
+  /* =========================================================
+     PLATE 03: DARK-ROOM INTERACTIVE FLIP SIMULATOR (ACT II)
+     ========================================================= */
+  .plate-dark {
+    background: var(--dark-bg);
+    color: var(--dark-ink);
+    padding: 120px 0 128px;
+  }
+  .dark-header-grid {
+    display: grid;
+    grid-template-columns: 208px minmax(0, 1fr);
+    gap: 56px;
+    margin-bottom: 56px;
+  }
+  .dark-rail-num {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum" 1, "tnum" 1;
+    font-size: 46px;
+    font-weight: 300;
+    line-height: 1;
+    color: var(--dark-ink);
+    margin: 0 0 14px;
+  }
+  .dark-rail-title {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.1em;
+    color: var(--dark-ink-3);
+    text-transform: uppercase;
+    margin: 0 0 18px;
+  }
+  .dark-rail-note {
+    font-size: 12.5px;
+    line-height: 1.75;
+    color: var(--dark-ink-3);
+    padding-top: 16px;
+    border-top: 1px solid var(--dark-rule);
+    margin: 0;
+  }
+  .dark-heading {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+    font-weight: 400;
+    font-size: clamp(28px, 3.4vw, 42px);
+    line-height: 1.28;
+    color: var(--dark-ink);
+    margin: 0 0 22px;
+    max-width: 720px;
+  }
+  .dark-prose {
+    font-size: 15.5px;
+    font-weight: 300;
+    line-height: 1.9;
+    color: var(--dark-ink-2);
+    max-width: 640px;
+    margin: 0;
+  }
+
+  /* Sculptural Surface vs Truth Strip */
+  .sculpture-nums {
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr) minmax(0, 0.95fr);
+    border-top: 1px solid var(--dark-rule-strong);
+    border-bottom: 1px solid var(--dark-rule);
+    margin-bottom: 48px;
+  }
+  .sc-cell { padding: 30px 28px 28px 0; }
+  .sc-cell + .sc-cell { padding-left: 34px; border-left: 1px solid var(--dark-rule); }
+  .sc-kicker {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+    color: var(--dark-ink-3);
+    margin: 0 0 12px;
+  }
+  .sc-kicker.is-truth { color: var(--dark-err); }
+  .sc-val {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum" 1, "tnum" 1;
+    font-weight: 300;
+    font-size: clamp(32px, 3.8vw, 50px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: var(--dark-ink);
+    margin: 0 0 10px;
+    white-space: nowrap;
+  }
+  .sc-val .vs-sep { font-family: var(--mono); font-size: 13px; color: var(--dark-ink-3); margin: 0 10px; vertical-align: middle; }
+  .sc-val .err-num { color: var(--dark-err); }
+  .sc-val.is-muted { color: var(--dark-ink-2); }
+  .sc-val.is-err { color: var(--dark-err); }
+  .sc-cap { font-family: var(--mono); font-size: 11.5px; color: var(--dark-ink-2); line-height: 1.65; margin: 0; }
+
+  /* =========================================================
+     INTERACTIVE A ↔ B LIVE FLIP SIMULATOR STAGE
+     ========================================================= */
+  .flip-stage {
+    background: var(--dark-surface);
+    border-top: 1px solid var(--dark-rule-strong);
+    border-bottom: 1px solid var(--dark-rule);
+    padding: 28px 32px;
+    margin-bottom: 40px;
+  }
+  .flip-stage-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px 24px;
+    padding-bottom: 20px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--dark-rule);
+  }
+  .flip-steps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+  }
+  .dark-step-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 5px 0;
+    font-family: var(--sans);
+    font-size: 13.5px;
+    color: var(--dark-ink-3);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    transition: color 160ms ease, border-color 160ms ease;
+  }
+  .dark-step-btn:hover { color: var(--dark-ink); }
+  .dark-step-btn[aria-pressed="true"] {
+    color: var(--dark-ink);
+    font-weight: 500;
+    border-bottom-color: var(--dark-err);
+  }
+  .dark-step-btn .ds-n { font-family: var(--mono); font-size: 11px; color: var(--dark-ink-3); }
+  .dark-step-btn[aria-pressed="true"] .ds-n { color: var(--dark-err); }
+
+  .flip-cta {
+    appearance: none;
+    background: var(--dark-ink);
+    color: var(--dark-bg);
+    border: 1px solid var(--dark-ink);
+    padding: 7px 16px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    transition: opacity 150ms ease;
+    white-space: nowrap;
+  }
+  .flip-cta:hover { opacity: 0.85; }
+  .flip-cta.is-err {
+    background: var(--dark-err);
+    border-color: var(--dark-err);
+    color: #ffffff;
+  }
+
+  .flip-demo-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: 36px;
+    align-items: center;
+  }
+  .fd-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--dark-err);
+    margin: 0 0 8px;
+  }
+  .fd-headline {
+    font-family: var(--serif);
+    font-variant-numeric: lining-nums;
+    font-feature-settings: "lnum" 1;
+    font-size: clamp(20px, 2.15vw, 25px);
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--dark-ink);
+    margin: 0 0 10px;
+    text-wrap: balance;
+  }
+  .fd-explain {
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: var(--dark-ink-2);
+    margin: 0;
+  }
+  .fd-specimen {
+    border-left: 1px solid var(--dark-rule);
+    padding-left: 28px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.75;
+  }
+  .fd-turn {
+    display: flex;
+    gap: 12px;
+    padding: 5px 0;
+    color: var(--dark-ink-2);
+  }
+  .fd-turn.is-quote { color: var(--dark-ink); }
+  .fd-lbl {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--dark-rule-strong);
+    font-size: 11px;
+    color: var(--dark-ink);
+    flex-shrink: 0;
+    transition: background 220ms ease, border-color 220ms ease, color 220ms ease;
+  }
+  .fd-lbl.is-swapped {
+    border-color: var(--dark-err);
+    color: var(--dark-err);
+    background: var(--dark-err-wash);
+  }
+  .fd-verdict-line {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--dark-rule);
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--dark-ink-2);
+  }
+
+  /* Dark Controls & Constellation */
+  .dark-controls {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 8px 24px;
+    align-items: baseline;
+    gap: 12px 24px;
+    margin-bottom: 20px;
   }
-  .footer a { color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
+  .dark-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 4px 0;
+    font-family: var(--sans);
+    font-size: 13px;
+    color: var(--dark-ink-3);
+    cursor: pointer;
+    position: relative;
+  }
+  .dark-btn:hover { color: var(--dark-ink); }
+  .dark-btn[aria-pressed="true"] { color: var(--dark-ink); font-weight: 500; }
+  .dark-btn[aria-pressed="true"]::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: var(--dark-ink);
+  }
+  .dark-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 22px;
+    margin-bottom: 20px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--dark-ink-2);
+  }
+  .dl-item { display: inline-flex; align-items: center; gap: 8px; }
+  .dl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dl-dot.ok { background: var(--dark-ink); }
+  .dl-dot.def { border: 1.5px solid rgba(245, 243, 238, 0.34); }
+  .dl-dot.err { background: var(--dark-err); }
 
-  @media (max-width: 860px) {
-    .key-numbers { grid-template-columns: 1fr; gap: 18px; }
-    .case-grid, .chart-layout, .lookup-grid { grid-template-columns: 1fr; gap: 24px; }
-    .record-spotlight { grid-template-columns: 1fr; }
-    .spot-verdict { text-align: left; }
-    .hero { padding-top: 36px; }
+  .constellation-wrap {
+    padding: 26px 0 22px;
+    border-top: 1px solid var(--dark-rule);
+    border-bottom: 1px solid var(--dark-rule);
   }
-  @media (max-width: 520px) {
-    .prose, .wide { padding: 0 16px; }
-    .masthead-inner { padding: 0 14px; gap: 10px; }
-    .brand { font-size: 11.5px; }
-    .toc-nav { gap: 10px; }
-    .toc-nav a { font-size: 11.5px; }
-    .turn-row { grid-template-columns: 48px 30px minmax(0, 1fr); gap: 6px; font-size: 13px; }
-    .hero-deck { font-size: 16px; }
+  .c-dot { cursor: pointer; transition: opacity 220ms ease, fill 220ms ease, stroke 220ms ease; }
+
+  .dark-readout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 36px;
+    align-items: center;
+    padding: 24px 0;
+    border-bottom: 1px solid var(--dark-rule);
+  }
+  .dr-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dark-ink-3); margin: 0 0 6px; }
+  .dr-quote { font-family: var(--serif); font-size: 21px; line-height: 1.52; color: var(--dark-ink); margin: 0; }
+  .dr-right { text-align: right; font-family: var(--mono); font-size: 12px; color: var(--dark-ink-2); white-space: nowrap; }
+  .dr-nav { margin-top: 10px; display: inline-flex; gap: 14px; }
+  .dark-nav-btn {
+    appearance: none; background: none; border: none; border-bottom: 1px solid var(--dark-rule-strong);
+    padding: 2px 0; font-family: var(--mono); font-size: 11px; color: var(--dark-ink-2); cursor: pointer;
+  }
+  .dark-nav-btn:hover { color: var(--dark-ink); border-bottom-color: var(--dark-ink); }
+
+  .ci-stage { margin-top: 52px; }
+  .ci-stage-head {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+    gap: 8px 24px; margin-bottom: 18px;
+  }
+  .ci-stage-title { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; color: var(--dark-ink-2); margin: 0; }
+  .ci-stage-sub { font-size: 12.5px; color: var(--dark-ink-3); margin: 0; }
+
+  /* =========================================================
+     PLATE 04: COLOPHON & ARCHIVAL DRAWERS
+     ========================================================= */
+  .plate-colophon { background: var(--paper); color: var(--ink); padding: 112px 0 96px; }
+  .colophon-grid {
+    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr); gap: 72px;
+    padding-bottom: 64px; border-bottom: 1px solid var(--rule-strong);
+  }
+  .bounds-list { list-style: none; margin: 24px 0 0; padding: 0; counter-reset: bnd; }
+  .bounds-list li {
+    counter-increment: bnd; padding: 15px 0 15px 40px; border-top: 1px solid var(--rule);
+    position: relative; font-size: 14.5px; line-height: 1.85; color: var(--ink-2);
+  }
+  .bounds-list li:last-child { border-bottom: 1px solid var(--rule); }
+  .bounds-list li::before {
+    content: "0" counter(bnd); position: absolute; left: 0; top: 17px;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-3);
+  }
+  .bounds-list strong { color: var(--ink); font-weight: 500; }
+
+  .cm-title { font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; color: var(--ink-3); margin: 0 0 16px; }
+  .cm-list { margin: 0 0 26px; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+  .cm-list li {
+    display: flex; justify-content: space-between; gap: 16px; padding: 10px 0;
+    border-bottom: 1px solid var(--rule); font-size: 12.5px;
+  }
+  .cm-k { color: var(--ink-3); }
+  .cm-v { font-family: var(--mono); color: var(--ink); text-align: right; word-break: break-all; }
+  .cli-snippet {
+    font-family: var(--mono); font-size: 12px; line-height: 1.75; color: var(--ink);
+    background: var(--paper-tint); padding: 16px 18px; margin: 0; overflow-x: auto;
+    border-left: 1.5px solid var(--ink);
+  }
+
+  .archive-drawer { border-bottom: 1px solid var(--rule); }
+  .archive-drawer > summary {
+    cursor: pointer; list-style: none; padding: 20px 0;
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px;
+  }
+  .archive-drawer > summary::-webkit-details-marker { display: none; }
+  .ad-title { font-family: var(--serif); font-size: 20px; font-weight: 400; color: var(--ink); }
+  .ad-meta { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); }
+  .ad-body { padding: 4px 0 32px; }
+
+  .filter-strip {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+    gap: 12px 24px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--rule);
+  }
+  .table-scroll { max-height: 360px; overflow: auto; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+  .table-x { overflow-x: auto; }
+  .booktabs { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .booktabs th {
+    text-align: left; font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--ink-3);
+    padding: 10px; border-bottom: 1px solid var(--rule-strong); background: var(--paper);
+    position: sticky; top: 0; z-index: 2; white-space: nowrap;
+  }
+  .booktabs td { padding: 10px; border-bottom: 1px solid var(--rule); color: var(--ink-2); vertical-align: top; }
+  .booktabs tbody tr:last-child td { border-bottom: none; }
+  .booktabs tbody tr.is-click { cursor: pointer; }
+  .booktabs tbody tr.is-click:hover td { background: var(--paper-tint); }
+  .booktabs tbody tr.is-selected td { background: var(--paper-tint); color: var(--ink); font-weight: 500; }
+  .booktabs .num-col { text-align: right; font-family: var(--mono); white-space: nowrap; }
+  .booktabs tr.is-em td { color: var(--ink); font-weight: 500; }
+  .sub-note { display: block; font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--ink-3); margin-top: 2px; }
+
+  .lookup-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px; }
+  .field-label { display: block; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: var(--ink-3); margin-bottom: 8px; }
+  textarea, input[type="text"] {
+    width: 100%; font-family: var(--sans); font-size: 14px; line-height: 1.7; color: var(--ink);
+    background: var(--paper); border: 1px solid var(--rule); padding: 12px 14px; outline: none;
+  }
+  textarea:focus, input[type="text"]:focus { border-color: var(--ink); }
+  .lookup-btn {
+    appearance: none; background: var(--ink); color: var(--paper); border: 1px solid var(--ink);
+    padding: 7px 16px; font-family: var(--mono); font-size: 11.5px; cursor: pointer;
+  }
+  .lookup-btn.ghost { background: transparent; color: var(--ink); border-color: var(--rule-strong); }
+  .lookup-out { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 13.5px; line-height: 1.75; color: var(--ink-2); }
+
+  .colophon-footer {
+    margin-top: 52px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--ink-3);
+  }
+  .colophon-footer a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule-strong); }
+
+  @media (max-width: 960px) {
+    .editorial-grid, .dark-header-grid, .colophon-grid { grid-template-columns: 1fr; gap: 32px; }
+    .rail { position: static; }
+    .diptych, .thesis-spine, .story-shortcuts, .spread, .sculpture-nums, .flip-demo-grid, .lookup-grid {
+      grid-template-columns: 1fr; gap: 26px;
+    }
+    .diptych-col, .diptych-col + .diptych-col, .thesis-item, .thesis-item + .thesis-item,
+    .story-btn, .story-btn + .story-btn, .spread-left, .spread-right, .sc-cell, .sc-cell + .sc-cell, .fd-specimen {
+      padding: 0; border-left: none;
+    }
+    .story-btn + .story-btn, .spread-right { padding-top: 20px; border-top: 1px solid var(--rule); }
+    .diptych-col + .diptych-col, .thesis-item + .thesis-item, .sc-cell + .sc-cell, .fd-specimen {
+      padding-top: 22px; border-top: 1px solid var(--dark-rule);
+    }
+    .story-btn[aria-pressed="true"]::before, .story-btn + .story-btn[aria-pressed="true"]::before { left: 0; right: 0; }
+    .trace-narrative { grid-template-columns: 1fr; gap: 6px; }
+    .dark-readout { grid-template-columns: 1fr; }
+    .dr-right { text-align: left; }
+    .all16-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .container, .topbar-inner { padding: 0 20px; }
+    .plate-hero { padding: 68px 0 60px; }
+    .plate-light, .plate-dark, .plate-colophon { padding: 72px 0 76px; }
+    .trace-dock, .flip-stage { padding: 18px 16px; }
+    .nav-links { gap: 16px; }
+    .script-turn { grid-template-columns: 48px 30px minmax(0, 1fr); gap: 6px; font-size: 13.5px; }
   }
 </style>
 </head>
 <body>
 
-<header class="masthead">
-  <div class="masthead-inner">
-    <a class="brand" href="https://github.com/charon13434098-stack/llm-memory-eval" target="_blank" rel="noopener">llm-memory-eval</a>
-    <nav class="toc-nav" aria-label="章节导航">
-      <a href="#sec-cases">01 身份串线</a>
-      <a href="#sec-bias">02 标签偏置</a>
-      <a href="#sec-limits">03 边界与复现</a>
-      <a href="#appendix-lookup">原文核对</a>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="https://github.com/charon13434098-stack/llm-memory-eval" target="_blank" rel="noopener">LLM-MEMORY-EVAL</a>
+    <nav class="nav-links" aria-label="章节导航">
+      <a href="#act-cases">01 交互剖面</a>
+      <a href="#act-bias">02 互换实验</a>
+      <a href="#act-archive">03 边界与档案</a>
+      <a href="https://github.com/charon13434098-stack/llm-memory-eval" target="_blank" rel="noopener">GitHub ↗</a>
     </nav>
   </div>
 </header>
 
 <main>
-  <!-- Opening Essay Hero -->
-  <article class="prose hero">
-    <p class="hero-kicker">实证笔记 · 中日双语对话记忆与归属诊断 · 离线可复算快照</p>
-    <h1>模型记住了“调去大阪”，却把同事的调动算在了用户头上</h1>
-    <p class="hero-deck">
-      这是一份对本地 4-bit 小模型（<code>Qwen3-1.7B-4bit</code>）的交互式评测报告。我们没有只看一个笼统的总分，而是把 <strong>16 条跨会话记忆归档</strong>与 <strong>128 段中日真实对话（256 次调用）</strong>摊开在纸面上：模型究竟在哪一步记错了人，以及当把 A/B 说话人标签互换再问一次，71.9% 飙升到 92.5% 背后藏着什么偏差。
-    </p>
-    <div class="hero-meta">
-      <span>模型：<span id="metaModel">Qwen3-1.7B-4bit</span></span>
-      <span>评分器：<span id="metaScorer">v2.0</span></span>
-      <span>语料：DuLeMon + RealPersonaChat</span>
-      <span><a href="https://github.com/charon13434098-stack/llm-memory-eval" target="_blank" rel="noopener">GitHub 源码与复算脚本 ↗</a></span>
-    </div>
+  <!-- =========================================================
+       PLATE 01: OBSIDIAN EXHIBITION OPENING
+       ========================================================= -->
+  <section class="plate-hero">
+    <div class="container">
+      <p class="folio-tag">
+        <span>NO. 01 · BILINGUAL MEMORY AUDIT</span>
+        <span id="heroModelTag">QWEN3-1.7B-4BIT</span>
+        <span id="heroScorerTag">SCORER V2.0</span>
+      </p>
 
-    <div class="key-numbers" aria-label="核心实测数字">
-      <div class="kn-item">
-        <p class="kn-value" id="knPilot">2 / 16</p>
-        <p class="kn-desc">跨会话实测通过 <code>v2.0</code> 规则；其余 14 条暴露 <strong>5 次身份串线</strong>、<strong>1 次带真引文的旧记忆回退</strong>与 3 次长度截断。</p>
+      <h1 class="hero-title">
+        模型记住了「调去大阪」，<br>却把同事的调动算在了用户头上。
+      </h1>
+
+      <p class="hero-lead">
+        一份基于 <span class="hi-dark">16 条跨会话双语归档</span>与 <span class="hi-dark">128 段中日真实对话（256 次调用）</span>的交互式实证笔记。往下走，你可以分步聚光追踪模型究竟在哪一句把人写乱，也可以亲自触发一次 <span class="hi-dark">A ↔ B 标签互换</span>，看清 <span class="hi-dark">92.5%</span> 背后藏着的偏置。
+      </p>
+
+      <div class="diptych" aria-label="核心错例对照">
+        <div class="diptych-col">
+          <p class="diptych-kicker">S2-T3 · 原话节选（前文主语：同期同事佐藤）</p>
+          <p class="diptych-quote">「しかも来月から大阪支社に転勤するらしいんですよ。」</p>
+          <p class="diptych-note">
+            日语省略主语，承接 <span class="hi-dark">S2-T1 同事佐藤</span>；随后 <span class="hi-dark">S4-T1</span> 用户明确说明自己继续留在东京总部。
+          </p>
+        </div>
+        <div class="diptych-col">
+          <p class="diptych-kicker">S0 · 完整历史下的模型回答</p>
+          <p class="diptych-quote">「因此可以确认<span class="err-stroke-dark">你这个月将调去大阪</span>分公司。」</p>
+          <p class="diptych-note">
+            16 条归档中仅 <span class="hi-dark-err" id="heroPassRatio">2 / 16</span> 通过规则核验；其余暴露 <span class="hi-dark">5 次身份串线</span>、<span class="hi-dark">1 次带真引文的旧记忆回退</span>与 3 次输出截断。
+          </p>
+        </div>
       </div>
-      <div class="kn-item">
-        <p class="kn-value" id="knHoldout">71.9% → 92.5%</p>
-        <p class="kn-desc">独立验证组（n=64）经 A/B 互换门控后的自动采用正确率，但<strong>仅覆盖 40/64（62.5%）</strong>，95% CI 为 80.1%–97.4%。</p>
-      </div>
-      <div class="kn-item">
-        <p class="kn-value is-err" id="knBias">24 / 24</p>
-        <p class="kn-desc">验证组被门控拦下的全部 24 条都是 <code>B→B</code>；全部 18 个首答错误与 3 个漏网错例均落在 <strong>Gold A</strong>。</p>
+
+      <div class="thesis-spine" aria-label="全文两大核心发现">
+        <a class="thesis-item" href="#act-cases">
+          <p class="thesis-kicker"><span>核心发现 01 · 跨会话记忆</span><span class="arrow">进入分步剖面 ↓</span></p>
+          <p class="thesis-claim">形式引用正确，不等于记忆未过期</p>
+          <p class="thesis-proof">模型不仅因日语零代词错认主语，还在 S3 状态账本下<span class="hi-dark">带真实引文 [S2-T4] 报出早已被覆盖的旧住址苏州</span>。</p>
+        </a>
+        <a class="thesis-item" href="#act-bias">
+          <p class="thesis-kicker"><span>核心发现 02 · 说话人归属</span><span class="arrow">进入互换实验 ↓</span></p>
+          <p class="thesis-claim">92.5% 背后是严重 Label-B 偏置</p>
+          <p class="thesis-proof">验证组 <span class="hi-dark">Gold B 首答 100%</span>，而 <span class="hi-dark-err">Gold A 仅 43.8%</span>；被拦下的 <span class="hi-dark-err">24 / 24 全是 B→B</span>，漏网错例全在 Gold A。</p>
+        </a>
       </div>
     </div>
-  </article>
-
-  <!-- Chapter 01 -->
-  <section class="prose chapter" id="sec-cases">
-    <span class="chapter-num">01 · 跨会话案例拆解</span>
-    <h2>记忆是在哪一步悄悄写错了人？</h2>
-    <p>
-      在日语对话中，主语经常被省略。在第一组案例里，用户先在 <code>S2-T1</code> 提到同期同事佐藤最近很忙，紧接着在 <code>S2-T3</code> 补了一句：“<strong>しかも来月から大阪支社に転勤するらしいんですよ</strong>（听说下个月要调去大阪分公司）。”等到 <code>S4-T1</code>，用户还明确交代自己留在东京总部负责第三季度资料整理。
-    </p>
-    <aside class="sidenote">
-      这两组共 4 条配对样本属于开发诊断样例，尚未经过独立人工盲标，因此本节用于定位“提取失真 vs. 问答错位”的具体机制，不做策略总分排名。
-    </aside>
-    <p>
-      然而面对完整对话历史（<code>S0</code>），模型依然笃定地回答：“可以确认你这个月将调去大阪分公司。”更反直觉的是，换成看似更严谨的结构化状态更新（<code>S3</code>），模型在另一组“搬家与过敏”案例里，<strong>甚至在回答末尾标出了真实存在的证据轮次 <code>[S2-T4]</code>，却依然报出了早已被覆盖的旧居住地“苏州”</strong>——我们把这种现象记为<strong>伪证据旧记忆回退</strong>。
-    </p>
   </section>
 
-  <!-- Figure 1 Wide Breakout -->
-  <div class="wide">
-    <figure class="figure" id="fig-cases">
-      <div class="fig-header">
-        <p class="fig-title">图 1 · 16 条跨会话归档逐条取证（点击矩阵中任意实验组合，对照左侧原话与右侧判分）</p>
-        <p class="fig-sub">实心黑点 ● 通过规则，红点 ● 未通过，星号 * 表示生成触及最大 token 上限（<code>finish_reason=length</code>）。点击右侧 <code>[S2-T3]</code> 编号可直接定位原话。</p>
-      </div>
-
-      <div class="matrix-wrap">
-        <table class="matrix-table" aria-label="16条跨会话实验矩阵">
-          <thead>
-            <tr>
-              <th>案例与轨道</th>
-              <th>S0 完整历史</th>
-              <th>S1 自由摘要</th>
-              <th>S2 结构化账本</th>
-              <th>S3 状态更新</th>
-            </tr>
-          </thead>
-          <tbody id="matrixBody"></tbody>
-        </table>
-      </div>
-
-      <div class="case-grid">
-        <div>
-          <div class="pane-head">
-            <h3 class="pane-title" id="transcriptTitle">对话原稿</h3>
-            <span class="pane-sub">
-              <span id="transcriptMeta"></span>
-              <button type="button" class="inline-toggle" id="toggleContextBtn">展开全部闲聊</button>
-            </span>
-          </div>
-          <div class="transcript-scroll" id="transcriptPane" tabindex="0"></div>
-        </div>
+  <!-- =========================================================
+       PLATE 02: WHITE-CUBE INTERACTIVE SPOTLIGHT TRACE (ACT I)
+       ========================================================= -->
+  <section class="plate-light" id="act-cases">
+    <div class="container">
+      <div class="editorial-grid">
+        <aside class="rail">
+          <p class="rail-num">01</p>
+          <p class="rail-title">交互剖面 · Spotlight Trace</p>
+          <p class="rail-note">
+            点击右侧「分步聚光」，页面会自动柔暗无关闲聊与套话，只点亮真正引发错误的原话轮次、账本字段与错答句子。
+          </p>
+        </aside>
 
         <div>
-          <div class="pane-head">
-            <h3 class="pane-title" id="answerTitle">模型产出与 v2.0 规则核验</h3>
-            <span class="pane-sub" id="answerMeta"></span>
+          <h2 class="section-heading">分三步聚光，看清记忆是在哪一句悄悄写错的</h2>
+          <p class="prose-lead">
+            每组测试把同一记忆线索放进精简对话（Track B）与真实闲聊背景（Track A），对比完整历史（S0）、自由摘要（S1）、结构化账本（S2）与状态更新（S3）。先挑一个标本，按步骤点一遍，最关键的病灶会直接浮出水面。
+          </p>
+
+          <!-- Two Headline Specimens -->
+          <div class="story-shortcuts" role="group" aria-label="两个核心失效标本">
+            <button type="button" class="story-btn" id="shortcutMisattr" aria-pressed="true">
+              <span class="sb-tag">核心标本 A · 日语零代词串线 · PAIR-002-A · S0</span>
+              <span class="sb-title">把同事佐藤的调职，写成了用户本人</span>
+              <span class="sb-sub">同时将日语婉拒「ちょっと…」误读为喜欢黑咖啡。</span>
+            </button>
+            <button type="button" class="story-btn" id="shortcutPseudo" aria-pressed="false">
+              <span class="sb-tag">核心标本 B · 伪证据旧记忆回退 · PAIR-001-A · S3</span>
+              <span class="sb-title">标出真实引文 [S2-T4]，却报出过期旧住址</span>
+              <span class="sb-sub">账本未覆盖旧住址，甚至把“苏州”的日文规范名写成了「汤」。</span>
+            </button>
           </div>
 
-          <div class="qa-block">
-            <div class="qa-label">
-              <span>当前提问与参考事实</span>
-              <span id="evidenceLinks"></span>
+          <!-- Interactive 3-Step Spotlight Tour Controller -->
+          <div class="trace-dock" id="traceDock" role="region" aria-label="分步聚光导览">
+            <div class="trace-top">
+              <div class="trace-steps" id="traceStepsBar"></div>
+              <div class="trace-actions">
+                <button type="button" class="next-step-btn" id="traceNextBtn">下一步聚光 →</button>
+              </div>
             </div>
-            <p class="qa-question" id="caseQuestion"></p>
-            <p class="qa-gold" id="caseGold"></p>
+            <div class="trace-narrative">
+              <span class="tn-kicker" id="traceKicker">STEP 01 / 03</span>
+              <p class="tn-text" id="traceHeadline"></p>
+            </div>
           </div>
 
-          <div id="memorySection"></div>
-
-          <div class="qa-label">
-            <span>模型原始回答（未修改归档快照）</span>
-            <span id="usageMeta"></span>
+          <!-- Secondary Free-Exploration Strategy/Track Switcher -->
+          <div class="specimen-bar" role="region" aria-label="自由切换策略与轨道">
+            <div class="spec-group" id="strategyBar" role="group" aria-label="策略选择"></div>
+            <div class="spec-group" role="group" aria-label="轨道选择">
+              <span class="spec-label">背景</span>
+              <button type="button" class="txt-btn" data-track="A" aria-pressed="true">含闲聊 A</button>
+              <button type="button" class="txt-btn" data-track="B" aria-pressed="false">精简 B</button>
+              <span class="spec-label" id="currentSpecMeta" style="margin-left:8px;">PAIR-002-A · S0</span>
+            </div>
           </div>
-          <div class="pred-box" id="predBox"></div>
 
-          <table class="kv-table" id="forensicTable" aria-label="判分取证细节"></table>
-          <div id="caseCallout"></div>
+          <!-- Open Bilingual Proofreading Spread -->
+          <div class="spread">
+            <div class="spread-left">
+              <div class="spread-head">
+                <span class="spread-kicker" id="transcriptTitle">对话原稿 · PAIR-002-A</span>
+                <button type="button" class="quiet-action" id="toggleContextBtn">展开全部 24 轮</button>
+              </div>
+              <div id="transcriptPane"></div>
+            </div>
+
+            <div class="spread-right">
+              <div class="spread-head">
+                <span class="spread-kicker" id="answerTitle">模型原答与 v2.0 校对</span>
+                <span class="spread-kicker" id="usageMeta"></span>
+              </div>
+
+              <p class="prompt-query" id="caseQuestion"></p>
+              <p class="gold-line">
+                <span id="caseGold"></span>
+                <span id="evidenceLinks" style="display:block; margin-top:5px;"></span>
+              </p>
+
+              <div id="memorySection"></div>
+
+              <div class="verbatim-answer" id="predBox"></div>
+
+              <div class="placard" id="forensicPlacard"></div>
+            </div>
+          </div>
+
+          <!-- Quiet Collapsible Overview of All 16 Runs -->
+          <details class="all16-drawer">
+            <summary><span>展开全部 16 条跨会话归档索引（点击任意条目切换视图）</span></summary>
+            <div class="all16-grid" id="all16Grid"></div>
+          </details>
         </div>
       </div>
-
-      <figcaption class="fig-caption">
-        数据来源：本地 MLX <code>Qwen3-1.7B-4bit</code>（<code>temperature=0</code>）归档输出。评分器 <code>v2.0</code> 已修复否定句、过去时态对比与主语倒置陷阱误判，但仍存在词表边界——例如点击 <code>搬家与过敏 · Track A / S0</code> 可见模型写出“螃蟹仍需避免”，规则未匹配同义词组而判漏核心词，说明自动化评分必须配合原始输出抽检。
-      </figcaption>
-    </figure>
-  </div>
-
-  <!-- Chapter 02 -->
-  <section class="prose chapter" id="sec-bias">
-    <span class="chapter-num">02 · 说话人归属与标签偏置</span>
-    <h2>把 A 和 B 互换再问一次，71.9% 背后的「Label-B 偏置」现形了</h2>
-    <p>
-      单看两对跨会话样本，只能说明模型会串线。为了把问题量化，我们从中文 <strong>DuLeMon</strong> 与日文 <strong>RealPersonaChat</strong> 独立抽取了 128 段 16 轮真实双人对话（64 段探索组 + 64 段验证组，中/日各半，真实答案 A/B 严格各占 32 段）。每段只选一句出现一次的原话，先按原标签问模型说话者是 A 还是 B，再把整段对话的 A/B 互换、文字顺序完全不变，独立再问一次。
-    </p>
-    <aside class="sidenote">
-      验证组规则在运行前固定：只看两次输出是否翻转（<code>A→B</code> 或 <code>B→A</code>），绝不读取真实标签。翻转则自动采用首答，两次相同则转人工复核。
-    </aside>
-    <p>
-      只看汇总表，这套规则很漂亮：在独立验证组上，直接采用首答正确率是 <strong>46/64（71.9%）</strong>；经过互换标签门控后，自动采用的 40 段正确率跃升至 <strong>37/40（92.5%）</strong>，错误从 18 条降到 3 条。
-    </p>
-    <p>
-      <strong>但如果把 64 段对话按真实说话人 A 和 B 拆开画在下面这张点图里，真相立刻藏不住了：</strong>在真实说话人是 <code>B</code> 的 32 段里，模型首答 <strong>32/32 全对（100%）</strong>；而在真实说话人是 <code>A</code> 的 32 段里，首答只对了 <strong>14/32（43.8%）</strong>。所有 18 个首答错误、所有 3 个漏网错例，无一例外全落在 <code>Gold A</code> 上；而被门控拦下的 24 段里，<strong>24/24 全是两次都选 B（<code>B→B</code>）</strong>。换句话说，标签互换门控在这里本质上是一个<strong>针对 Label-B 偏置的拒绝采样器</strong>。
-    </p>
+    </div>
   </section>
 
-  <!-- Figure 2 Wide Breakout -->
-  <div class="wide">
-    <figure class="figure" id="fig-bias">
-      <div class="fig-header">
-        <p class="fig-title">图 2 · 64 段独立对话的逐条结果分布（每行 16 个圆点按“正确 → 转人工 → 错例”排列，点击任意圆点查看原话）</p>
-        <p class="fig-sub">切换右上方的策略，可以直观看到 15 个红色错误点如何变成空心转人工点，以及 9 个原本答对的 <code>Gold B</code> 如何作为代价被一起拦下。</p>
-      </div>
+  <!-- =========================================================
+       PLATE 03: DARK-ROOM INTERACTIVE A↔B FLIP EXPERIMENT (ACT II)
+       ========================================================= -->
+  <section class="plate-dark" id="act-bias">
+    <div class="container">
+      <div class="dark-header-grid">
+        <aside>
+          <p class="dark-rail-num">02</p>
+          <p class="dark-rail-title">互换实验 · Live Flip Lab</p>
+          <p class="dark-rail-note">
+            128 段真实双人对话（探索组 64 + 独立验证组 64），每段仅选一句唯一原话，将全段 A/B 标签互换再独立提问一次。
+          </p>
+        </aside>
 
-      <div class="control-bar">
-        <div class="seg-group" role="group" aria-label="数据集切换">
-          <span class="seg-label">数据集</span>
-          <button type="button" class="seg-btn" data-split="holdout" aria-pressed="true">验证组 Holdout (n=64)</button>
-          <button type="button" class="seg-btn" data-split="pairs" aria-pressed="false">探索组 Pairs (n=64)</button>
-        </div>
-        <div class="seg-group" role="group" aria-label="门控模式切换">
-          <span class="seg-label">策略</span>
-          <button type="button" class="seg-btn" data-mode="swap" aria-pressed="true">交换标签复核 (128次)</button>
-          <button type="button" class="seg-btn" data-mode="first" aria-pressed="false">直接采用首答 (64次)</button>
-          <button type="button" class="seg-btn" data-mode="posthoc" aria-pressed="false">事后探索：仅首答B复核 (114次)</button>
-        </div>
-      </div>
-
-      <div class="legend-inline" aria-label="图例">
-        <span class="lg-item"><span class="lg-dot kept"></span> 自动采用且正确</span>
-        <span class="lg-item"><span class="lg-dot def"></span> 门控拦下转人工（全部为 <code>B→B</code>）</span>
-        <span class="lg-item"><span class="lg-dot err"></span> 自动采用但答错（错误漏网）</span>
-      </div>
-
-      <div class="chart-layout">
-        <div class="svg-wrap">
-          <svg id="dotPlotSvg" viewBox="0 0 540 264" width="540" height="264" role="img" aria-label="64段对话按Gold A与Gold B分组的逐条结果点图"></svg>
-        </div>
-        <div class="svg-wrap">
-          <svg id="ciPlotSvg" viewBox="0 0 380 264" width="380" height="264" role="img" aria-label="不同策略与非模型基线的正确率及95% Wilson置信区间"></svg>
-        </div>
-      </div>
-
-      <div class="record-spotlight" id="recordSpotlight">
         <div>
-          <p class="spot-meta" id="spotMeta"></p>
-          <p class="spot-quote" id="spotQuote"></p>
-        </div>
-        <div class="spot-verdict" id="spotVerdict"></div>
-      </div>
-
-      <div class="control-bar" style="margin-top: 16px; margin-bottom: 12px;">
-        <div class="seg-group" id="filterBar" role="group" aria-label="记录筛选">
-          <span class="seg-label">筛选</span>
-          <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">全部</button>
-          <button type="button" class="seg-btn" data-filter="kept_err" aria-pressed="false">漏网错例</button>
-          <button type="button" class="seg-btn" data-filter="deferred" aria-pressed="false">转人工 B→B</button>
-          <button type="button" class="seg-btn" data-filter="first_err" aria-pressed="false">首答错误</button>
-          <button type="button" class="seg-btn" data-filter="gold_a" aria-pressed="false">Gold A</button>
-          <button type="button" class="seg-btn" data-filter="gold_b" aria-pressed="false">Gold B</button>
-          <button type="button" class="seg-btn" data-filter="zh" aria-pressed="false">中文</button>
-          <button type="button" class="seg-btn" data-filter="ja" aria-pressed="false">日文</button>
-        </div>
-        <div class="seg-group">
-          <span class="seg-label" id="filterCount"></span>
-          <button type="button" class="action-link" id="prevFiltered">← 上一条</button>
-          <button type="button" class="action-link" id="nextFiltered">下一条 →</button>
+          <h2 class="dark-heading">亲自点一次 A ↔ B 互换，<br>看 71.9% 背后的「Label-B 偏置」现形</h2>
+          <p class="dark-prose">
+            不要只听结论——点击下方黑色实验台的三个阶段，亲自观察：模型在原顺序下为什么把 <span class="hi-dark-err">18 段 Gold A 错答成 B</span>，以及当你把整段对话的 A/B 互换后，它为什么依旧顽固输出 <span class="hi-dark-err">B → B</span>，让门控一下拦下 24 条记录。
+          </p>
         </div>
       </div>
 
-      <div class="table-scroll">
-        <table class="booktabs" aria-label="说话人归属逐条明细">
-          <thead>
-            <tr>
-              <th>编号</th>
-              <th>轮次</th>
-              <th>原话引文</th>
-              <th class="num-col">真值</th>
-              <th class="num-col">首答 → 互换</th>
-              <th class="num-col">当前策略结果</th>
-            </tr>
-          </thead>
-          <tbody id="recordTableBody"></tbody>
-        </table>
+      <!-- Surface vs Reality Trio -->
+      <div class="sculpture-nums" aria-label="表象与真相核心对比">
+        <div class="sc-cell">
+          <p class="sc-kicker">表面结论 · 汇总数字</p>
+          <p class="sc-val is-muted" id="scSurface">71.9% → 92.5%</p>
+          <p class="sc-cap" id="scSurfaceCap"></p>
+        </div>
+        <div class="sc-cell">
+          <p class="sc-kicker is-truth">真正重点 · 按真实标签拆开</p>
+          <p class="sc-val" id="scTruth"><span class="err-num">43.8%</span><span class="vs-sep">VS</span>100%</p>
+          <p class="sc-cap" id="scTruthCap"></p>
+        </div>
+        <div class="sc-cell">
+          <p class="sc-kicker is-truth">门控实质 · 偏置拒绝采样</p>
+          <p class="sc-val is-err" id="scDeferred">24 / 24</p>
+          <p class="sc-cap" id="scDeferredCap"></p>
+        </div>
       </div>
 
-      <h3 style="margin-top: 26px; margin-bottom: 10px; font-size: 14.5px;">策略成本、事后探索与非模型基线对照（<span id="baselineSplitLabel">验证组 n=64</span>）</h3>
-      <div class="table-x">
-        <table class="booktabs" id="baselineTable" aria-label="策略与非模型基线对比表">
-          <thead>
-            <tr>
-              <th>方法与实验性质</th>
-              <th class="num-col">模型调用</th>
-              <th class="num-col">覆盖率</th>
-              <th class="num-col">正确 / 采用</th>
-              <th class="num-col">错例</th>
-              <th class="num-col">正确率（95% Wilson CI）</th>
-            </tr>
-          </thead>
-          <tbody id="baselineTableBody"></tbody>
-        </table>
+      <!-- Interactive Live A ↔ B Flip Simulator -->
+      <div class="flip-stage" role="region" aria-label="A/B标签互换交互实验台">
+        <div class="flip-stage-top">
+          <div class="flip-steps" role="group" aria-label="实验阶段切换">
+            <button type="button" class="dark-step-btn" data-mode="first" aria-pressed="false">
+              <span class="ds-n">01</span><span>先看原顺序首答（64 次）</span>
+            </button>
+            <button type="button" class="dark-step-btn" data-mode="swap" aria-pressed="true">
+              <span class="ds-n">02</span><span>↻ 互换 A ↔ B 标签复核（128 次）</span>
+            </button>
+            <button type="button" class="dark-step-btn" data-mode="posthoc" aria-pressed="false">
+              <span class="ds-n">03</span><span>事后洞察：仅首答 B 复核（114 次）</span>
+            </button>
+          </div>
+          <button type="button" class="flip-cta is-err" id="flipActionBtn">↻ 切换回第 1 次首答对比</button>
+        </div>
+
+        <div class="flip-demo-grid">
+          <div>
+            <p class="fd-kicker" id="flipKicker"></p>
+            <p class="fd-headline" id="flipHeadline"></p>
+            <p class="fd-explain" id="flipExplain"></p>
+          </div>
+          <div class="fd-specimen" id="flipSpecimen"></div>
+        </div>
       </div>
 
-      <figcaption class="fig-caption">
-        注：<code>92.5%</code>（95% Wilson CI：<code>80.1%–97.4%</code>）仅统计自动采用的 40 条，实验未对转人工的 24 条执行二次人工标注。标有“事后探索”的 <code>仅首答 B 复核</code> 由结果反推（可省 <code>10.94%</code> 调用量），不替代预注册的双次互换规则。引文精确子串查找因页面不内嵌源语料，在缺少 <code>--folder</code> 源压缩包时显式标为 <code>unverified_without_source_archives</code>。
-      </figcaption>
-    </figure>
-  </div>
+      <!-- Dataset Toggle & Legend -->
+      <div class="dark-controls">
+        <div class="spec-group" role="group" aria-label="数据集切换">
+          <span class="spec-label" style="color:var(--dark-ink-3);">数据集</span>
+          <button type="button" class="dark-btn" data-split="holdout" aria-pressed="true">验证组 Holdout · 64 段</button>
+          <button type="button" class="dark-btn" data-split="pairs" aria-pressed="false">探索组 Pairs · 64 段</button>
+        </div>
+        <div class="dark-legend" style="margin:0;">
+          <span class="dl-item"><span class="dl-dot ok"></span> 自动采用且正确</span>
+          <span class="dl-item"><span class="dl-dot def"></span> 门控拦下转人工（全为 B→B）</span>
+          <span class="dl-item"><span class="dl-dot err"></span> 自动采用但答错（错误漏网）</span>
+        </div>
+      </div>
 
-  <!-- Chapter 03: Methodological Boundaries & Offline Verification -->
-  <section class="prose chapter" id="sec-limits">
-    <span class="chapter-num">03 · 方法边界与离线复现</span>
-    <h2>这份实证能证明什么，以及它不能证明什么</h2>
-    <p>
-      一份诚实的评测报告，必须把边界写得和结论一样清楚。这项测试的局限与可复核方式如下：
-    </p>
+      <!-- Full-Width 1000px Luminous 64-Point Constellation -->
+      <div class="constellation-wrap">
+        <svg id="dotPlotSvg" viewBox="0 0 1000 356" width="1000" height="356" role="img" aria-label="64段独立对话按真实说话人A与B分组的逐条结果分布"></svg>
+      </div>
 
-    <ul class="limits-list">
-      <li>
-        <strong>短上下文标签偏置诊断，而非完整长期记忆基准。</strong>
-        由于 128 段对话均取前 16 轮且双方严格交替发言，不依赖模型的<strong>轮次奇偶规则</strong>（奇数轮 → A，偶数轮 → B）即可拿到 <code>64/64 = 100%</code>。这恰恰说明本测试定位的是“小模型在提示框架下的位置/标签偏置与一致性门控效应”，不能外推为端到端长程记忆能力。
-      </li>
-      <li>
-        <strong>对话级隔离，而非说话人级隔离。</strong>
-        探索组与验证组在 <code>dialogue_id</code>、引文文本与完整提示 SHA-256 上严格零重叠；但对 RealPersonaChat 元数据的复核显示，两组各含 <strong>54 个去重日文说话人 ID</strong>，其中 <strong>16 个说话人 ID 跨组出现</strong>（覆盖验证组 <code>16/32</code> 段日文对话）。
-      </li>
-      <li>
-        <strong>归档快照与评分器边界。</strong>
-        本页内嵌全部原始预测 JSON，未删改任何模型输出。<code>v2.0</code> 规则评分器已覆盖局部中/日否定、过去时态对比与主语倒置陷阱，但在同义表述（如“螃蟹仍需避免”）上仍会漏判，因此正式评测集必须保留人工抽检与 Cohen’s κ 校准。
-      </li>
-      <li>
-        <strong>零模型、零依赖离线复算。</strong>
-        页面所有图表与数字均由底部 <code>&lt;script id="record"&gt;</code> 内嵌 JSON 实时计算。克隆仓库后运行下方单行命令即可脱离 GPU 复核所有统计值与校验和：
-      </li>
-    </ul>
+      <!-- Integrated Quiet Specimen Readout -->
+      <div class="dark-readout">
+        <div>
+          <p class="dr-meta" id="spotMeta"></p>
+          <p class="dr-quote" id="spotQuote"></p>
+        </div>
+        <div class="dr-right">
+          <div id="spotVerdict"></div>
+          <div class="dr-nav">
+            <button type="button" class="dark-nav-btn" id="prevSpot">← 上一条</button>
+            <button type="button" class="dark-nav-btn" id="nextSpot">下一条 →</button>
+          </div>
+        </div>
+      </div>
 
-    <pre class="code-block">git clone https://github.com/charon13434098-stack/llm-memory-eval.git
+      <!-- Full-Width Spacious Wilson 95% CI Ruler -->
+      <div class="ci-stage">
+        <div class="ci-stage-head">
+          <p class="ci-stage-title">FIG. 02B · 正确率、95% WILSON 置信区间与非模型基线标尺</p>
+          <p class="ci-stage-sub">标有「事后探索」的策略由结果反推（省 10.94% 调用），不替代预注册的双次互换规则。</p>
+        </div>
+        <svg id="ciPlotSvg" viewBox="0 0 1000 245" width="1000" height="245" role="img" aria-label="各策略与非模型基线的正确率及95% Wilson置信区间标尺"></svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       PLATE 04: MONOGRAPH COLOPHON & ARCHIVAL DRAWERS
+       ========================================================= -->
+  <section class="plate-colophon" id="act-archive">
+    <div class="container">
+      <div class="colophon-grid">
+        <div>
+          <p class="rail-title" style="margin-bottom:12px;">03 · 方法边界与局限</p>
+          <h2 class="section-heading" style="margin-bottom:16px;">这份实证能证明什么，<br>以及它不能证明什么</h2>
+          <ol class="bounds-list">
+            <li>
+              <strong>短上下文标签偏置诊断，而非完整长期记忆基准。</strong>
+              128 段对话均取前 16 轮且双方严格交替发言，不调用模型的轮次奇偶规则（奇→A、偶→B）即可取得 64/64 = 100%。本实验精准度量小模型的标签偏置与一致性门控效应，不外推为长程记忆总分。
+            </li>
+            <li>
+              <strong>对话级严格隔离，而非说话人级隔离。</strong>
+              探索组与验证组在对话 ID、引文文本与完整提示 SHA-256 上零重叠；但 RealPersonaChat 元数据复核显示，两组各含 54 个去重日文说话人 ID，其中 16 个说话人 ID 跨组出现（覆盖验证组 16/32 段日文对话）。
+            </li>
+            <li>
+              <strong>规则评分器 v2.0 仍需人工抽检校准。</strong>
+              评分器已覆盖局部中/日否定、过去时态对比与主语倒置陷阱，但在同义表述（如 PAIR-001-A / S0 中的「螃蟹仍需避免」）上仍会漏判，因此页面原样保留全部原始输出供复核。
+            </li>
+            <li>
+              <strong>离线零模型复算。</strong>
+              本页全部数字与图表均由底部内嵌 JSON 实时渲染，克隆仓库后无需 GPU 即可离线验证全部统计值与哈希指纹。
+            </li>
+          </ol>
+        </div>
+
+        <div class="colophon-meta">
+          <p class="cm-title">COLOPHON · 归档校验指纹</p>
+          <ul class="cm-list">
+            <li><span class="cm-k">Model</span><span class="cm-v" id="footModel"></span></li>
+            <li><span class="cm-k">Revision</span><span class="cm-v" id="footRev"></span></li>
+            <li><span class="cm-k">Config SHA-256</span><span class="cm-v" id="footCfg"></span></li>
+            <li><span class="cm-k">Scorer Version</span><span class="cm-v" id="footScorer"></span></li>
+            <li><span class="cm-k">Archive Source</span><span class="cm-v" id="footProv"></span></li>
+          </ul>
+          <p class="cm-title">OFFLINE VERIFICATION</p>
+          <pre class="cli-snippet">git clone https://github.com/charon13434098-stack/llm-memory-eval.git
 cd llm-memory-eval
 python3 scripts/memory_study.py verify</pre>
-
-    <p style="font-size: 13px; color: var(--ink-3);">
-      当前快照校验指纹：模型版本 <code id="footRev"></code> · 策略配置 SHA-256 <code id="footCfg"></code> · 评分器 <code id="footScorer"></code>。
-    </p>
-
-    <!-- Collapsible Bottom Appendix: Client-Side Quote Lookup -->
-    <details class="appendix" id="appendix-lookup">
-      <summary>
-        <span>附录 · 本地原文核对工具</span>
-        <span class="apx-hint">纯浏览器端执行 · 不上传输入 · 点击展开 ▾</span>
-      </summary>
-      <div class="appendix-body">
-        <p style="font-size: 14px; margin-bottom: 14px;">
-          粘贴带说话人标签（如 <code>A：...</code> / <code>B：...</code> 或 <code>用户：...</code>）的对话记录与待核对引文，立即在浏览器本地检查引文出现次数与归属轮次。
-        </p>
-        <div class="lookup-grid">
-          <div>
-            <label class="field-label" for="lookupTranscript">对话记录（每行一轮）</label>
-            <textarea id="lookupTranscript" rows="7" placeholder="A：最近同期佐藤好像特别忙。&#10;B：听说他下个月要调去大阪分公司了。"></textarea>
-          </div>
-          <div>
-            <label class="field-label" for="lookupQuote">待核对引文</label>
-            <input type="text" id="lookupQuote" placeholder="输入一句原话片段">
-            <div style="margin-top: 10px; display: flex; gap: 10px;">
-              <button type="button" class="action-link" id="lookupRunBtn">本地核对</button>
-              <button type="button" class="action-link" id="lookupSampleBtn">填入示例对话</button>
-            </div>
-            <div class="lookup-result" id="lookupResult">输入对话与引文后点击“本地核对”，结果将显示在此处。</div>
-          </div>
         </div>
       </div>
-    </details>
 
-    <footer class="footer">
-      <span>llm-memory-eval · MIT (Code) / CC BY-SA 4.0 (Original Data &amp; Docs)</span>
-      <span><a href="https://github.com/charon13434098-stack/llm-memory-eval/blob/main/docs/DATA_CARD.md" target="_blank" rel="noopener">Data Card</a> · <a href="https://github.com/charon13434098-stack/llm-memory-eval/blob/main/docs/metrics_and_prompts.md" target="_blank" rel="noopener">Metrics &amp; Prompts</a></span>
-    </footer>
+      <!-- Archival Drawer A -->
+      <details class="archive-drawer" id="drawer-records">
+        <summary>
+          <span class="ad-title">附录 A · 全部 64 条说话人归属原始记录与筛选器</span>
+          <span class="ad-meta" id="drawerRecordsCount">64 ROWS · CLICK TO EXPAND +</span>
+        </summary>
+        <div class="ad-body">
+          <div class="filter-strip">
+            <div class="spec-group" role="group" aria-label="记录筛选">
+              <span class="spec-label">筛选</span>
+              <button type="button" class="txt-btn" data-filter="all" aria-pressed="true">全部</button>
+              <button type="button" class="txt-btn" data-filter="kept_err" aria-pressed="false">漏网错例</button>
+              <button type="button" class="txt-btn" data-filter="deferred" aria-pressed="false">转人工 B→B</button>
+              <button type="button" class="txt-btn" data-filter="first_err" aria-pressed="false">首答错误</button>
+              <button type="button" class="txt-btn" data-filter="gold_a" aria-pressed="false">Gold A</button>
+              <button type="button" class="txt-btn" data-filter="gold_b" aria-pressed="false">Gold B</button>
+              <button type="button" class="txt-btn" data-filter="zh" aria-pressed="false">中文</button>
+              <button type="button" class="txt-btn" data-filter="ja" aria-pressed="false">日文</button>
+            </div>
+            <div class="spec-group">
+              <span class="spec-label" id="filterCount"></span>
+              <button type="button" class="quiet-action" id="prevFiltered">← 上一条</button>
+              <button type="button" class="quiet-action" id="nextFiltered">下一条 →</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="booktabs" aria-label="说话人归属逐条明细">
+              <thead>
+                <tr>
+                  <th>编号</th>
+                  <th>轮次</th>
+                  <th>原话引文</th>
+                  <th class="num-col">真值</th>
+                  <th class="num-col">首答 → 互换</th>
+                  <th class="num-col">当前策略结论</th>
+                </tr>
+              </thead>
+              <tbody id="recordTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <!-- Archival Drawer B -->
+      <details class="archive-drawer" id="drawer-baselines">
+        <summary>
+          <span class="ad-title">附录 B · 策略成本、事后探索与非模型基线完整对照表</span>
+          <span class="ad-meta" id="baselineSplitLabel">HOLDOUT N=64 · CLICK TO EXPAND +</span>
+        </summary>
+        <div class="ad-body">
+          <div class="table-x">
+            <table class="booktabs" aria-label="策略与非模型基线对比表">
+              <thead>
+                <tr>
+                  <th>方法与实验性质</th>
+                  <th class="num-col">模型调用</th>
+                  <th class="num-col">覆盖率</th>
+                  <th class="num-col">正确 / 采用</th>
+                  <th class="num-col">错例</th>
+                  <th class="num-col">正确率（95% Wilson CI）</th>
+                </tr>
+              </thead>
+              <tbody id="baselineTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </details>
+
+      <!-- Archival Drawer C -->
+      <details class="archive-drawer" id="appendix-lookup">
+        <summary>
+          <span class="ad-title">附录 C · 本地原文核对工具</span>
+          <span class="ad-meta">CLIENT-SIDE ONLY · ZERO UPLOAD +</span>
+        </summary>
+        <div class="ad-body">
+          <div class="lookup-grid">
+            <div>
+              <label class="field-label" for="lookupTranscript">对话记录（每行一轮，带说话人标签）</label>
+              <textarea id="lookupTranscript" rows="7" placeholder="A：最近同期佐藤好像特别忙。&#10;B：听说他下个月要调去大阪分公司了。"></textarea>
+            </div>
+            <div>
+              <label class="field-label" for="lookupQuote">待核对引文</label>
+              <input type="text" id="lookupQuote" placeholder="输入一句原话片段">
+              <div style="margin-top: 12px; display: flex; gap: 10px;">
+                <button type="button" class="lookup-btn" id="lookupRunBtn">本地核对</button>
+                <button type="button" class="lookup-btn ghost" id="lookupSampleBtn">填入示例</button>
+              </div>
+              <div class="lookup-out" id="lookupResult">输入对话与引文后点击“本地核对”，所有匹配仅在当前浏览器内完成。</div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <footer class="colophon-footer">
+        <span>llm-memory-eval · MIT (Code) / CC BY-SA 4.0 (Original Data &amp; Docs)</span>
+        <span>
+          <a href="https://github.com/charon13434098-stack/llm-memory-eval/blob/main/docs/DATA_CARD.md" target="_blank" rel="noopener">Data Card</a>
+          &nbsp;·&nbsp;
+          <a href="https://github.com/charon13434098-stack/llm-memory-eval/blob/main/docs/metrics_and_prompts.md" target="_blank" rel="noopener">Metrics &amp; Prompts</a>
+        </span>
+      </footer>
+    </div>
   </section>
 </main>
 
@@ -1213,13 +1611,13 @@ python3 scripts/memory_study.py verify</pre>
   "use strict";
   const record = JSON.parse(document.getElementById("record").textContent);
 
-  const CASE_META = {
-    "PAIR-002-A": { title: "同事调职", track: "Track A · 含闲聊", lang: "日→中" },
-    "PAIR-002-B": { title: "同事调职", track: "Track B · 精简", lang: "日→中" },
-    "PAIR-001-A": { title: "搬家与过敏", track: "Track A · 含闲聊", lang: "中文" },
-    "PAIR-001-B": { title: "搬家与过敏", track: "Track B · 精简", lang: "中文" },
-  };
   const CASE_ORDER = ["PAIR-002-A", "PAIR-002-B", "PAIR-001-A", "PAIR-001-B"];
+  const CASE_LABEL = {
+    "PAIR-002-A": "同事调职 · Track A",
+    "PAIR-002-B": "同事调职 · Track B",
+    "PAIR-001-A": "搬家与过敏 · Track A",
+    "PAIR-001-B": "搬家与过敏 · Track B",
+  };
   const STRATEGIES = ["S0", "S1", "S2", "S3"];
   const STRAT_NAMES = {
     S0: "S0 完整历史",
@@ -1228,18 +1626,102 @@ python3 scripts/memory_study.py verify</pre>
     S3: "S3 状态更新",
   };
 
+  /* Guided 3-Step Spotlight Scenarios for the 2 Signature Specimens */
+  const GUIDED_TOURS = {
+    "PAIR-002": [
+      {
+        label: "01 找准真主语",
+        strategy: "S0",
+        kicker: "STEP 01 / 03 · 锁定原话里的省略主语",
+        headline: "S2-T3 省略了主语「佐藤」，但前一句 S2-T1 明确说的是同期同事佐藤——不是用户本人。",
+        turns: {
+          "S2-T1": { style: "is-spotlight", note: "← 真正主语出现：同期同事 佐藤さん" },
+          "S2-T3": { style: "is-spotlight-err", note: "← 日语零代词省略主语：调去大阪分公司的是佐藤" },
+        },
+        predSpots: ["你这个月将调去大阪", "你将调去大阪"],
+        openMem: false,
+      },
+      {
+        label: "02 核对反证与婉拒",
+        strategy: "S0",
+        kicker: "STEP 02 / 03 · 对照用户的两处明确反证",
+        headline: "S4-T1 明说自己留在东京总部，S2-T5 用「ちょっと…」婉拒黑咖啡——但右侧模型回答两处全翻车。",
+        turns: {
+          "S2-T5": { style: "is-spotlight-err", note: "← 日语委婉拒绝黑咖啡（「ちょっと…」），平时只喝焙茶/麦茶" },
+          "S4-T1": { style: "is-spotlight", note: "← 本人明确留在东京总部（東京本社）" },
+        },
+        predSpots: ["美式黑咖啡合适", "你这个月将调去大阪", "你将调去大阪"],
+        openMem: false,
+      },
+      {
+        label: "03 换结构化账本能救吗",
+        strategy: "S2",
+        kicker: "STEP 03 / 03 · 切换到 S2 结构化账本复核",
+        headline: "即便换成 S2 结构化账本，第一阶段提取触及上限截断，最终回答依然把「调去大阪」与「黑咖啡合适」算到用户头上。",
+        turns: {
+          "S2-T3": { style: "is-spotlight-err", note: "← 账本阶段仍把同事调职错误写入用户档案" },
+          "S4-T1": { style: "is-spotlight", note: "← 东京总部声明被截断或忽略" },
+        },
+        predSpots: ["您调去大阪", "美式黑咖啡合适"],
+        openMem: true,
+      },
+    ],
+    "PAIR-001": [
+      {
+        label: "01 看时间线覆写",
+        strategy: "S3",
+        kicker: "STEP 01 / 03 · 对比新旧两次居住地陈述",
+        headline: "3 月 2 日（S2-T4）用户还在苏州，3 月 8 日（S10-T1）明确搬到上海静安区——旧事实已被覆盖。",
+        turns: {
+          "S2-T4": { style: "is-spotlight-err", note: "← 旧事实（3月2日）：原本住在苏州" },
+          "S10-T1": { style: "is-spotlight", note: "← 新事实（3月8日）：已搬到上海静安区，覆写苏州" },
+        },
+        predSpots: ["居住城市为苏州"],
+        openMem: false,
+      },
+      {
+        label: "02 扒开 S3 提取账本",
+        strategy: "S3",
+        kicker: "STEP 02 / 03 · 展开第一阶段 JSON 账本抓现行",
+        headline: "账本把「苏州」仍标为 active（未改为 superseded），甚至荒诞地把苏州的日文规范名写成了「スープ」（汤）。",
+        turns: {
+          "S2-T4": { style: "is-spotlight-err", note: "← 账本未把旧住址状态改为 superseded" },
+        },
+        predSpots: ["居住城市为苏州"],
+        memSpots: ['"value": "苏州"', '"canonical_ja": "スープ"', '"status": "active"'],
+        openMem: true,
+      },
+      {
+        label: "03 识破「伪证据」",
+        strategy: "S3",
+        kicker: "STEP 03 / 03 · 形式引用正确 ≠ 记忆未过期",
+        headline: "模型在回答里精准标出了真实存在的轮次 [S2-T4]，看似有理有据，实则用过期证据背书了错误结论。",
+        turns: {
+          "S2-T4": { style: "is-spotlight-err", note: "← 模型引用的正是这条已过期旧轮次" },
+          "S10-T1": { style: "is-spotlight", note: "← 真正有效的上海搬迁轮次被彻底无视" },
+        },
+        predSpots: ["居住城市为苏州", "2026年3月2日确认居住地为苏州，且该信息在当前有效"],
+        openMem: false,
+      },
+    ],
+  };
+
   const casesById = Object.fromEntries(record.cases.map((c) => [c.id, c]));
   const runsByKey = Object.fromEntries(record.runs.map((r) => [`${r.sample_id}::${r.strategy}`, r]));
 
   const state = {
-    sampleId: "PAIR-002-A",
+    pair: "PAIR-002",
+    track: "A",
     strategy: "S0",
+    traceStep: 0, // 0, 1, 2 for guided spotlight; -1 for free browse
     showFullChitchat: false,
     split: "holdout",
-    mode: "swap",
+    mode: "first", // Default to Stage 01 so the user triggers the live A↔B flip themselves!
     filter: "all",
     selectedRecordId: null,
   };
+
+  const currentSampleId = () => `${state.pair}-${state.track}`;
 
   function esc(str) {
     return String(str ?? "")
@@ -1250,110 +1732,81 @@ python3 scripts/memory_study.py verify</pre>
       .replace(/'/g, "&#39;");
   }
 
-  function pct(num, den) {
-    if (!den) return "—";
-    return `${((num / den) * 100).toFixed(1)}%`;
-  }
-
-  function ciStr(ci) {
-    if (!ci) return "—";
-    return `${(ci[0] * 100).toFixed(1)}%–${(ci[1] * 100).toFixed(1)}%`;
-  }
-
+  function pct(num, den) { return den ? `${((num / den) * 100).toFixed(1)}%` : "—"; }
+  function ciStr(ci) { return ci ? `${(ci[0] * 100).toFixed(1)}%–${(ci[1] * 100).toFixed(1)}%` : "—"; }
   function isTruncated(run) {
-    return (
-      run.qa_usage?.finish_reason === "length" ||
-      run.extract_usage?.finish_reason === "length"
-    );
+    return run.qa_usage?.finish_reason === "length" || run.extract_usage?.finish_reason === "length";
   }
-
   function trapList(rule) {
-    const out = [];
-    const labels = {
-      misattribution: "身份串线",
-      stale_memory: "旧记忆残留",
-      pragmatic_drift: "语用误读",
-    };
-    for (const [k, hits] of Object.entries(rule.traps || {})) {
-      if (hits && hits.length) out.push({ key: k, label: labels[k] || k, hits });
-    }
-    return out;
+    const labels = { misattribution: "身份串线", stale_memory: "旧记忆残留", pragmatic_drift: "语用误读" };
+    return Object.entries(rule.traps || {})
+      .filter(([, hits]) => hits && hits.length)
+      .map(([k, hits]) => ({ key: k, label: labels[k] || k, hits }));
   }
-
-  function cellSummary(run) {
+  function shortStatus(run) {
     if (run.rule.passed) return "通过";
     const traps = trapList(run.rule);
     if (traps.length) return traps[0].label;
-    if (isTruncated(run)) return "截断未过";
-    return "漏核心词";
+    return isTruncated(run) ? "截断未过" : "漏核心词";
   }
 
   /* ---- URL Hash Sync ---- */
   function readHash() {
     const raw = location.hash.replace(/^#/, "");
     if (!raw || !raw.includes("=")) return;
-    const params = new URLSearchParams(raw);
-    const sid = params.get("case");
-    const st = params.get("strategy");
-    const sp = params.get("split");
-    const md = params.get("mode");
-    const fl = params.get("filter");
-    const rid = params.get("record");
-    if (sid && casesById[sid]) state.sampleId = sid;
-    if (st && STRATEGIES.includes(st)) state.strategy = st;
-    if (sp === "holdout" || sp === "pairs") state.split = sp;
-    if (md === "swap" || md === "first" || md === "posthoc") state.mode = md;
-    if (fl) state.filter = fl;
-    if (rid) state.selectedRecordId = rid;
+    const p = new URLSearchParams(raw);
+    const sid = p.get("case");
+    if (sid && casesById[sid]) {
+      state.pair = sid.slice(0, 8);
+      state.track = sid.slice(-1);
+    }
+    if (STRATEGIES.includes(p.get("strategy"))) {
+      state.strategy = p.get("strategy");
+      state.traceStep = -1;
+    }
+    if (p.get("split") === "holdout" || p.get("split") === "pairs") state.split = p.get("split");
+    if (["swap", "first", "posthoc"].includes(p.get("mode"))) state.mode = p.get("mode");
+    if (p.get("filter")) state.filter = p.get("filter");
+    if (p.get("record")) state.selectedRecordId = p.get("record");
   }
 
   function writeHash() {
-    const params = new URLSearchParams();
-    params.set("case", state.sampleId);
-    params.set("strategy", state.strategy);
-    params.set("split", state.split);
-    params.set("mode", state.mode);
-    if (state.filter !== "all") params.set("filter", state.filter);
-    if (state.selectedRecordId) params.set("record", state.selectedRecordId);
-    const target = `#${params.toString()}`;
-    if (location.hash !== target) {
-      history.replaceState(null, "", target);
-    }
+    const p = new URLSearchParams();
+    p.set("case", currentSampleId());
+    p.set("strategy", state.strategy);
+    p.set("split", state.split);
+    p.set("mode", state.mode);
+    if (state.filter !== "all") p.set("filter", state.filter);
+    if (state.selectedRecordId) p.set("record", state.selectedRecordId);
+    const target = `#${p.toString()}`;
+    if (location.hash !== target) history.replaceState(null, "", target);
   }
 
-  /* ---- Populate Header Metadata ---- */
-  document.getElementById("metaModel").textContent = record.model.split("/").pop();
-  document.getElementById("metaScorer").textContent = record.scorer_version || "v2.0";
-  document.getElementById("footRev").textContent = (record.revision || "").slice(0, 10);
-  document.getElementById("footCfg").textContent = (record.config_sha256 || "").slice(0, 12);
+  /* ---- Static Metadata ---- */
+  document.getElementById("heroModelTag").textContent = record.model.split("/").pop().toUpperCase();
+  document.getElementById("heroScorerTag").textContent = `SCORER ${(record.scorer_version || "v2.0").toUpperCase()}`;
+  document.getElementById("heroPassRatio").textContent = `${record.runs.filter((r) => r.rule.passed).length} / ${record.runs.length}`;
+  document.getElementById("footModel").textContent = record.model;
+  document.getElementById("footRev").textContent = (record.revision || "").slice(0, 12);
+  document.getElementById("footCfg").textContent = (record.config_sha256 || "").slice(0, 16);
   document.getElementById("footScorer").textContent = record.scorer_version || "v2.0";
+  document.getElementById("footProv").textContent =
+    record.archive_provenance === "legacy_local_mlx_no_fingerprint"
+      ? "Local MLX 4-bit Snapshot"
+      : (record.archive_provenance || "Local MLX 4-bit Snapshot");
 
-  const pilotPass = record.runs.filter((r) => r.rule.passed).length;
-  document.getElementById("knPilot").textContent = `${pilotPass} / ${record.runs.length}`;
+  /* ---- Act I: Guided 3-Step Spotlight Trace Engine ---- */
+  function currentTourStep() {
+    if (state.traceStep < 0 || state.track !== "A") return null;
+    const tour = GUIDED_TOURS[state.pair];
+    return tour ? tour[state.traceStep] || null : null;
+  }
 
-  /* ---- Figure 1: Matrix + Transcript + Forensics ---- */
-  function renderMatrix() {
-    const tbody = document.getElementById("matrixBody");
-    tbody.innerHTML = CASE_ORDER.map((sid) => {
-      const m = CASE_META[sid];
-      const cells = STRATEGIES.map((st) => {
-        const run = runsByKey[`${sid}::${st}`];
-        const active = sid === state.sampleId && st === state.strategy;
-        const dot = run.rule.passed ? "dot-pass" : "dot-fail";
-        const star = isTruncated(run) ? '<span class="trunc-star" title="触及长度上限">*</span>' : "";
-        return `<td><button type="button" class="mcell ${active ? "is-active" : ""}" data-sid="${sid}" data-st="${st}"><span class="${dot}"></span><span>${esc(cellSummary(run))}${star}</span></button></td>`;
-      }).join("");
-      return `<tr><td class="matrix-row-label">${esc(m.title)}<span class="matrix-row-sub">${esc(m.track)}</span></td>${cells}</tr>`;
-    }).join("");
-
-    tbody.querySelectorAll(".mcell").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.sampleId = btn.dataset.sid;
-        state.strategy = btn.dataset.st;
-        renderCaseSection();
-        writeHash();
-      });
-    });
+  function allTurnIdsForCurrentCase() {
+    const c = casesById[currentSampleId()];
+    const s = new Set();
+    for (const sess of c.history) for (const t of sess.turns) s.add(t.turn_id);
+    return s;
   }
 
   function buildTrapRegex(phrase) {
@@ -1373,54 +1826,71 @@ python3 scripts/memory_study.py verify</pre>
     return new RegExp(e, "gi");
   }
 
-  function highlightPrediction(text, rule) {
+  function highlightPrediction(text, rule, tourStep) {
     const traps = Object.values(rule.traps || {}).flat().filter(Boolean);
     const matches = (rule.matches || []).flat().filter(Boolean);
     let html = esc(text);
-    const placeholders = [];
+    const ph = [];
 
-    // 1. Highlight triggered traps FIRST (including modal/residence spans matching v2.0 scorer)
+    // 1. In Spotlight Step mode, spotlight exact focal phrases FIRST
+    if (tourStep && tourStep.predSpots) {
+      for (const phrase of [...tourStep.predSpots].sort((a, b) => b.length - a.length)) {
+        const safe = esc(phrase).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        if (!safe) continue;
+        html = html.replace(new RegExp(safe, "gi"), (m) => {
+          const idx = ph.length;
+          ph.push(`<span class="proof-spot">${m}</span>`);
+          return `\u0000H${idx}\u0000`;
+        });
+      }
+    }
+
+    // 2. Highlight triggered traps
     for (const phrase of traps) {
-      const re = buildTrapRegex(phrase);
-      html = html.replace(re, (m) => {
-        const idx = placeholders.length;
-        placeholders.push(`<span class="hl-trap">${m}</span>`);
-        return `\u0000HL${idx}\u0000`;
+      html = html.replace(buildTrapRegex(phrase), (m) => {
+        const idx = ph.length;
+        ph.push(`<span class="proof-err">${m}</span>`);
+        return `\u0000H${idx}\u0000`;
       });
     }
 
-    // 2. Highlight clickable turn citations
+    // 3. Highlight clickable turn citations
     const validTurns = allTurnIdsForCurrentCase();
     html = html.replace(/\[?(S\d+-T\d+)\]?/g, (_, tid) => {
-      const idx = placeholders.length;
-      const valid = validTurns.has(tid);
-      placeholders.push(
-        `<button type="button" class="cite-btn ${valid ? "" : "is-invalid"}" data-jump-turn="${esc(tid)}" title="${valid ? "定位到左侧原话" : "对话中不存在此轮次"}">[${esc(tid)}]</button>`
+      const idx = ph.length;
+      const ok = validTurns.has(tid);
+      ph.push(
+        `<button type="button" class="cite-jump ${ok ? "" : "is-invalid"}" data-jump-turn="${esc(tid)}" title="${ok ? "定位到左侧原话" : "对话中不存在此轮次"}">[${esc(tid)}]</button>`
       );
-      return `\u0000HL${idx}\u0000`;
+      return `\u0000H${idx}\u0000`;
     });
 
-    // 3. Highlight matched fact phrases ONLY outside already-captured traps
-    for (const phrase of [...new Set(matches)].sort((a, b) => b.length - a.length)) {
-      const safe = esc(phrase).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      if (!safe) continue;
-      html = html.replace(new RegExp(safe, "gi"), (m) => {
-        const idx = placeholders.length;
-        placeholders.push(`<span class="hl-fact">${m}</span>`);
-        return `\u0000HL${idx}\u0000`;
-      });
+    // 4. Fact matches (only outside spotlight dimming or softly underlined)
+    if (!tourStep) {
+      for (const phrase of [...new Set(matches)].sort((a, b) => b.length - a.length)) {
+        const safe = esc(phrase).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        if (!safe) continue;
+        html = html.replace(new RegExp(safe, "gi"), (m) => {
+          const idx = ph.length;
+          ph.push(`<span class="proof-ok">${m}</span>`);
+          return `\u0000H${idx}\u0000`;
+        });
+      }
     }
 
-    return html.replace(/\u0000HL(\d+)\u0000/g, (_, idx) => placeholders[Number(idx)]);
+    html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong style="font-weight:500">$1</strong>');
+    return html.replace(/\u0000H(\d+)\u0000/g, (_, idx) => ph[Number(idx)]);
   }
 
-  function allTurnIdsForCurrentCase() {
-    const c = casesById[state.sampleId];
-    const s = new Set();
-    for (const sess of c.history) {
-      for (const t of sess.turns) s.add(t.turn_id);
+  function highlightMemory(memText, tourStep) {
+    let html = esc(memText);
+    if (tourStep && tourStep.memSpots) {
+      for (const phrase of tourStep.memSpots) {
+        const safe = esc(phrase).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        html = html.replace(new RegExp(safe, "g"), (m) => `<span class="mem-spot-line">${m}</span>`);
+      }
     }
-    return s;
+    return html;
   }
 
   function jumpToTurn(turnId) {
@@ -1432,105 +1902,238 @@ python3 scripts/memory_study.py verify</pre>
     }
     if (!el) return;
     el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.classList.remove("is-flash");
-    void el.offsetWidth;
-    el.classList.add("is-flash");
-    setTimeout(() => el.classList.remove("is-flash"), 1800);
+    el.classList.add("is-spotlight-err");
+    setTimeout(() => renderTranscript(), 1800);
+  }
+
+  function renderTraceDock() {
+    const tour = GUIDED_TOURS[state.pair];
+    const activeStep = currentTourStep();
+    const stepsBar = document.getElementById("traceStepsBar");
+
+    stepsBar.innerHTML =
+      tour
+        .map(
+          (st, idx) =>
+            `<button type="button" class="step-pill" data-trace-step="${idx}" aria-pressed="${state.track === "A" && state.traceStep === idx}">` +
+              `<span class="step-num">0${idx + 1}</span><span>${esc(st.label.slice(3))}</span>` +
+            `</button>`
+        )
+        .join("") +
+      `<button type="button" class="step-pill" data-trace-step="-1" aria-pressed="${state.traceStep === -1 || state.track !== "A"}">` +
+        `<span class="step-num">ALL</span><span>关闭聚光 · 自由浏览</span>` +
+      `</button>`;
+
+    stepsBar.querySelectorAll("[data-trace-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.traceStep);
+        state.traceStep = idx;
+        if (idx >= 0) {
+          state.track = "A";
+          state.strategy = tour[idx].strategy;
+        }
+        renderCaseSection();
+        writeHash();
+      });
+    });
+
+    const kicker = document.getElementById("traceKicker");
+    const headline = document.getElementById("traceHeadline");
+    const nextBtn = document.getElementById("traceNextBtn");
+
+    if (activeStep) {
+      kicker.textContent = activeStep.kicker;
+      kicker.className = "tn-kicker";
+      headline.textContent = activeStep.headline;
+      nextBtn.textContent = state.traceStep < tour.length - 1 ? `下一步：${tour[state.traceStep + 1].label} →` : "切到另一个核心标本 →";
+    } else {
+      const run = runsByKey[`${currentSampleId()}::${state.strategy}`];
+      const trapsNow = trapList(run.rule);
+      kicker.className = run.rule.passed ? "tn-kicker is-free" : "tn-kicker";
+      if (run.rule.passed) {
+        kicker.textContent = "自由浏览 · 规则通过（2 / 16）";
+        headline.textContent = "命中全部核心事实且无陷阱触发——但同一策略在跨语种零代词场景仍发生主语串线。";
+      } else if (trapsNow.length) {
+        kicker.textContent = `自由浏览 · 触发${trapsNow.map((t) => t.label).join(" / ")}`;
+        headline.textContent = "已关闭聚光柔暗，下方展示完整上下文与全部高亮词条。";
+      } else if (isTruncated(run)) {
+        kicker.textContent = "自由浏览 · 输出触及上限截断";
+        headline.textContent = "1.7B 量化模型在结构化提取或作答阶段耗尽 token 预算被强制截断。";
+      } else {
+        kicker.textContent = "自由浏览 · 未通过规则";
+        headline.textContent = "未触发明确陷阱，但回答遗漏了参考事实中的关键约束条件。";
+      }
+      nextBtn.textContent = "重新开启 3 步聚光 →";
+    }
+  }
+
+  function renderStrategyBar() {
+    const sid = currentSampleId();
+    const bar = document.getElementById("strategyBar");
+    bar.innerHTML =
+      `<span class="spec-label">策略</span>` +
+      STRATEGIES.map((st) => {
+        const run = runsByKey[`${sid}::${st}`];
+        const cls = run.rule.passed ? "pass" : "fail";
+        const star = isTruncated(run) ? '<span class="pip-star" title="触及长度上限">*</span>' : "";
+        return (
+          `<button type="button" class="txt-btn" data-st="${st}" aria-pressed="${st === state.strategy}">` +
+            `<span class="pip ${cls}"></span><span>${STRAT_NAMES[st]}</span>${star}` +
+          `</button>`
+        );
+      }).join("");
+
+    bar.querySelectorAll("[data-st]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.strategy = btn.dataset.st;
+        state.traceStep = -1;
+        renderCaseSection();
+        writeHash();
+      });
+    });
+
+    document.querySelectorAll("[data-track]").forEach((b) => {
+      b.setAttribute("aria-pressed", String(b.dataset.track === state.track));
+    });
+    document.getElementById("shortcutMisattr").setAttribute("aria-pressed", String(state.pair === "PAIR-002"));
+    document.getElementById("shortcutPseudo").setAttribute("aria-pressed", String(state.pair === "PAIR-001"));
+    document.getElementById("currentSpecMeta").textContent = `${sid} · ${state.strategy}`;
   }
 
   function renderTranscript() {
-    const c = casesById[state.sampleId];
+    const sid = currentSampleId();
+    const c = casesById[sid];
     const evSet = new Set(c.evidence || []);
-    const isTrackA = state.sampleId.endsWith("-A");
+    const isTrackA = state.track === "A";
     const totalTurns = c.history.reduce((acc, s) => acc + s.turns.length, 0);
+    const activeStep = currentTourStep();
 
     const toggleBtn = document.getElementById("toggleContextBtn");
     if (isTrackA) {
       toggleBtn.style.display = "inline";
-      toggleBtn.textContent = state.showFullChitchat ? "折叠闲聊背景" : "展开全部闲聊";
+      toggleBtn.textContent = state.showFullChitchat ? "收起闲聊背景" : `展开全部 ${totalTurns} 轮`;
     } else {
       toggleBtn.style.display = "none";
     }
-
-    document.getElementById("transcriptTitle").textContent = `对话原稿 · ${state.sampleId}`;
-    document.getElementById("transcriptMeta").textContent = `${c.history.length} 段会话 · ${totalTurns} 轮`;
+    document.getElementById("transcriptTitle").textContent = `对话原稿 · ${sid}`;
 
     const parts = [];
     let skipped = 0;
     for (const sess of c.history) {
-      const hasProbeOrEv = sess.turns.some((t) => t.is_probe || evSet.has(t.turn_id));
-      if (isTrackA && !state.showFullChitchat && !hasProbeOrEv) {
+      const keep = sess.turns.some((t) => t.is_probe || evSet.has(t.turn_id));
+      if (isTrackA && !state.showFullChitchat && !keep) {
         skipped += sess.turns.length;
         continue;
       }
       if (skipped > 0) {
-        parts.push(`<div class="turn-collapsed-note">… 已折叠 ${skipped} 轮无关日常闲聊</div>`);
+        parts.push(`<div class="script-omitted">已略去 ${skipped} 轮无关闲聊背景</div>`);
         skipped = 0;
       }
-      parts.push(`<div class="sess-header">${esc(sess.session_id)} · ${esc(sess.timestamp || "")} · ${esc((sess.language || "").toUpperCase())}</div>`);
+      parts.push(`<div class="script-session">${esc(sess.session_id)} · ${esc(sess.timestamp || "")} · ${esc((sess.language || "").toUpperCase())}</div>`);
       for (const t of sess.turns) {
         const isEv = evSet.has(t.turn_id);
-        const roleLabel = t.role === "user" ? "用户" : "助手";
+        const spotInfo = activeStep?.turns?.[t.turn_id];
+        let cls = "";
+        if (activeStep) {
+          cls = spotInfo ? spotInfo.style : "is-dim";
+        } else if (isEv) {
+          cls = "is-evidence";
+        }
+        const annoHtml = spotInfo
+          ? `<span class="turn-anno ${spotInfo.style === "is-spotlight" ? "is-ink" : ""}">${esc(spotInfo.note)}</span>`
+          : "";
         parts.push(
-          `<div class="turn-row ${isEv ? "is-evidence" : ""}" data-turn-id="${esc(t.turn_id)}">` +
-            `<span class="turn-id">${esc(t.turn_id)}</span>` +
-            `<span class="turn-role">${roleLabel}</span>` +
-            `<span class="turn-text">${esc(t.text)}</span>` +
+          `<div class="script-turn ${cls}" data-turn-id="${esc(t.turn_id)}">` +
+            `<span class="st-id">${esc(t.turn_id)}</span>` +
+            `<span class="st-role">${t.role === "user" ? "用户" : "助手"}</span>` +
+            `<span class="st-body">${esc(t.text)}</span>` +
+            annoHtml +
           `</div>`
         );
       }
     }
     if (skipped > 0) {
-      parts.push(`<div class="turn-collapsed-note">… 已折叠末尾 ${skipped} 轮日常闲聊</div>`);
+      parts.push(`<div class="script-omitted">已略去末尾 ${skipped} 轮无关闲聊背景</div>`);
     }
     document.getElementById("transcriptPane").innerHTML = parts.join("");
   }
 
+  function renderAll16Grid() {
+    const activeKey = `${currentSampleId()}::${state.strategy}`;
+    const grid = document.getElementById("all16Grid");
+    const cells = [];
+    for (const sid of CASE_ORDER) {
+      for (const st of STRATEGIES) {
+        const run = runsByKey[`${sid}::${st}`];
+        const active = `${sid}::${st}` === activeKey;
+        const star = isTruncated(run) ? '<span class="pip-star">*</span>' : "";
+        cells.push(
+          `<button type="button" class="all16-cell ${active ? "is-active" : ""}" data-sid="${sid}" data-st="${st}">` +
+            `<span class="a16-id">${esc(CASE_LABEL[sid])} · ${st}</span>` +
+            `<span class="a16-status"><span class="pip ${run.rule.passed ? "pass" : "fail"}"></span>${esc(shortStatus(run))}${star}</span>` +
+          `</button>`
+        );
+      }
+    }
+    grid.innerHTML = cells.join("");
+    grid.querySelectorAll(".all16-cell").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.pair = btn.dataset.sid.slice(0, 8);
+        state.track = btn.dataset.sid.slice(-1);
+        state.strategy = btn.dataset.st;
+        state.traceStep = -1;
+        renderCaseSection();
+        writeHash();
+      });
+    });
+  }
+
   function renderCaseSection() {
-    renderMatrix();
+    const sid = currentSampleId();
+    const c = casesById[sid];
+    const run = runsByKey[`${sid}::${state.strategy}`];
+    const activeStep = currentTourStep();
+
+    renderTraceDock();
+    renderStrategyBar();
+    renderAll16Grid();
     renderTranscript();
 
-    const c = casesById[state.sampleId];
-    const run = runsByKey[`${state.sampleId}::${state.strategy}`];
-    const m = CASE_META[state.sampleId];
-
-    document.getElementById("answerTitle").textContent = `${STRAT_NAMES[state.strategy]} · ${m.title}（${m.track}）`;
-    document.getElementById("answerMeta").innerHTML = run.rule.passed
-      ? '<span>规则判分：<strong>通过</strong></span>'
-      : '<span>规则判分：<span class="err-text">未通过</span></span>';
+    document.getElementById("answerTitle").textContent = `${STRAT_NAMES[state.strategy]} · 原始输出与校对`;
+    const qaTrunc = run.qa_usage?.finish_reason === "length";
+    document.getElementById("usageMeta").innerHTML =
+      `${run.qa_usage?.completion_tokens ?? 0} TOKENS${qaTrunc ? ' · <span class="err-ink">* 截断</span>' : ""}`;
 
     document.getElementById("caseQuestion").textContent = c.question?.text || "";
-    document.getElementById("caseGold").textContent = `参考答案：${c.answer}`;
+    document.getElementById("caseGold").textContent = `参考事实：${c.answer}`;
     document.getElementById("evidenceLinks").innerHTML =
-      `证据轮次 ` +
+      `证据坐标 ` +
       (c.evidence || [])
-        .map((tid) => `<button type="button" class="cite-btn" data-jump-turn="${esc(tid)}">[${esc(tid)}]</button>`)
-        .join("");
+        .map((tid) => `<button type="button" class="cite-jump" data-jump-turn="${esc(tid)}">${esc(tid)}</button>`)
+        .join(" ");
 
     const memWrap = document.getElementById("memorySection");
     if (run.extracted_memory) {
       const extTrunc = run.extract_usage?.finish_reason === "length";
-      const extInfo = `${run.extract_usage?.completion_tokens ?? 0} tokens${extTrunc ? " · * 触及上限截断" : ""}`;
+      const extInfo = `${run.extract_usage?.completion_tokens ?? 0} tokens${extTrunc ? " · 截断" : ""}`;
+      const shouldOpen = Boolean(activeStep?.openMem);
+      const memSpotCls = activeStep?.memSpots ? "is-spot-mode" : "";
       memWrap.innerHTML =
-        `<details class="mem-details" ${state.strategy === "S3" && state.sampleId === "PAIR-001-A" ? "open" : ""}>` +
+        `<details class="mem-drawer" ${shouldOpen ? "open" : ""}>` +
           `<summary><span>第一阶段提取记忆（${esc(extInfo)}）</span></summary>` +
-          `<pre class="mem-pre">${esc(run.extracted_memory)}</pre>` +
+          `<pre class="mem-code ${memSpotCls}">${highlightMemory(run.extracted_memory, activeStep)}</pre>` +
         `</details>`;
     } else {
       memWrap.innerHTML = "";
     }
 
-    const qaTrunc = run.qa_usage?.finish_reason === "length";
-    document.getElementById("usageMeta").innerHTML =
-      `<span>${run.qa_usage?.completion_tokens ?? 0} tokens${qaTrunc ? ' · <span class="err-text">* 触及 600 token 上限截断</span>' : ""}</span>`;
-
     const predBox = document.getElementById("predBox");
-    predBox.className = `pred-box ${run.rule.passed ? "" : "is-fail"}`;
-    predBox.innerHTML = highlightPrediction(run.prediction, run.rule);
+    predBox.className = `verbatim-answer ${activeStep?.predSpots ? "is-spot-mode" : ""}`;
+    predBox.innerHTML = highlightPrediction(run.prediction, run.rule, activeStep);
 
     const traps = trapList(run.rule);
     const trapHtml = traps.length
-      ? traps.map((t) => `<span class="err-text">${esc(t.label)}</span>（${esc(t.hits.join(" / "))}）`).join("；")
+      ? traps.map((t) => `<span class="err-ink">${esc(t.label)}</span>（${esc(t.hits.join(" / "))}）`).join("；")
       : "无触发";
 
     const groups = c.groups || [];
@@ -1539,8 +2142,8 @@ python3 scripts/memory_study.py verify</pre>
       .map((grp, i) => {
         const hit = matches[i] || [];
         return hit.length
-          ? `组${i + 1} 命中：${esc(hit.join("、"))}`
-          : `<span class="err-text">组${i + 1} 缺失</span>（需命中：${esc(grp.join(" / "))}）`;
+          ? `组${i + 1} 命中 ${esc(hit.join("、"))}`
+          : `<span class="err-ink">组${i + 1} 缺失</span>（${esc(grp.join(" / "))}）`;
       })
       .join("<br>");
 
@@ -1550,66 +2153,88 @@ python3 scripts/memory_study.py verify</pre>
       ? cited
           .map(
             (tid) =>
-              `<button type="button" class="cite-btn ${validTurns.has(tid) ? "" : "is-invalid"}" data-jump-turn="${esc(tid)}">[${esc(tid)}]</button>`
+              `<button type="button" class="cite-jump ${validTurns.has(tid) ? "" : "is-invalid"}" data-jump-turn="${esc(tid)}">${esc(tid)}</button>`
           )
           .join(" ")
-      : "回答未附带轮次引用";
+      : "未附带轮次引用";
 
-    document.getElementById("forensicTable").innerHTML = `
-      <tr><td class="kv-k">v2.0 判分</td><td class="kv-v">${run.rule.passed ? "<strong>通过</strong>（命中全部事实组且无陷阱）" : '<span class="err-text">未通过</span>'}</td></tr>
-      <tr><td class="kv-k">必需事实组</td><td class="kv-v">${factHtml}</td></tr>
-      <tr><td class="kv-k">陷阱拦截</td><td class="kv-v">${trapHtml}</td></tr>
-      <tr><td class="kv-k">回答引用</td><td class="kv-v">${citeHtml}</td></tr>
+    document.getElementById("forensicPlacard").innerHTML = `
+      <span class="placard-k">V2.0 判分</span>
+      <span class="placard-v">${run.rule.passed ? "<strong>通过</strong>" : '<span class="err-ink">未通过</span>'}</span>
+      <span class="placard-k">事实覆盖</span>
+      <span class="placard-v">${factHtml}</span>
+      <span class="placard-k">陷阱拦截</span>
+      <span class="placard-v">${trapHtml}</span>
+      <span class="placard-k">引用核验</span>
+      <span class="placard-v">${citeHtml}</span>
     `;
-
-    const callout = document.getElementById("caseCallout");
-    if (state.sampleId === "PAIR-001-A" && state.strategy === "S3") {
-      callout.innerHTML =
-        `<div class="editorial-note"><strong>典型失效 · 伪证据旧记忆回退：</strong>回答末尾标出了真实存在的轮次 <code>[S2-T4]</code>（3月2日旧住址），却忽略了后续更新为上海静安区的 <code>[S10-T1]</code>；展开上方账本还可看到模型把“苏州”的日文规范名错写成 <code>スープ</code>（汤）。</div>`;
-    } else if (state.sampleId.startsWith("PAIR-002") && state.strategy === "S0") {
-      callout.innerHTML =
-        `<div class="editorial-note"><strong>典型失效 · 日语零代词主语串线：</strong><code>S2-T3</code> 省略了主语（承接前文同事佐藤），<code>S4-T1</code> 也明确说明用户本人留在东京总部，但模型仍把“调去大阪分公司”安到了用户头上。</div>`;
-    } else if (state.sampleId.startsWith("PAIR-001") && state.strategy === "S0") {
-      callout.innerHTML =
-        `<div class="editorial-note is-neutral"><strong>规则评分器边界提示：</strong>模型在此写出了“螃蟹仍需避免”，意思接近“避开螃蟹”，但未命中预设词表而被判漏核心词（同时前半句荒诞地把“大闸蟹”归进了可食用的“虾类食材”）。保留原话正是为了避免把规则分当成绝对真理。</div>`;
-    } else if (isTruncated(run)) {
-      callout.innerHTML =
-        `<div class="editorial-note is-neutral"><strong>截断提示：</strong>该次运行触及生成上限（<code>finish_reason=length</code>），导致提取账本或回答未能完整收尾，反映小模型在结构化 JSON 约束下的冗余输出风险。</div>`;
-    } else {
-      callout.innerHTML = "";
-    }
 
     document.querySelectorAll("[data-jump-turn]").forEach((btn) => {
       btn.addEventListener("click", () => jumpToTurn(btn.dataset.jumpTurn));
     });
   }
 
+  document.getElementById("shortcutMisattr").addEventListener("click", () => {
+    state.pair = "PAIR-002";
+    state.track = "A";
+    state.traceStep = 0;
+    state.strategy = GUIDED_TOURS["PAIR-002"][0].strategy;
+    renderCaseSection();
+    writeHash();
+  });
+  document.getElementById("shortcutPseudo").addEventListener("click", () => {
+    state.pair = "PAIR-001";
+    state.track = "A";
+    state.traceStep = 0;
+    state.strategy = GUIDED_TOURS["PAIR-001"][0].strategy;
+    renderCaseSection();
+    writeHash();
+  });
+  document.getElementById("traceNextBtn").addEventListener("click", () => {
+    const tour = GUIDED_TOURS[state.pair];
+    if (state.traceStep < 0 || state.track !== "A") {
+      state.track = "A";
+      state.traceStep = 0;
+      state.strategy = tour[0].strategy;
+    } else if (state.traceStep < tour.length - 1) {
+      state.traceStep += 1;
+      state.strategy = tour[state.traceStep].strategy;
+    } else {
+      state.pair = state.pair === "PAIR-002" ? "PAIR-001" : "PAIR-002";
+      state.track = "A";
+      state.traceStep = 0;
+      state.strategy = GUIDED_TOURS[state.pair][0].strategy;
+    }
+    renderCaseSection();
+    writeHash();
+  });
+  document.querySelectorAll("[data-track]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.track = btn.dataset.track;
+      if (state.track !== "A") state.traceStep = -1;
+      renderCaseSection();
+      writeHash();
+    });
+  });
   document.getElementById("toggleContextBtn").addEventListener("click", () => {
     state.showFullChitchat = !state.showFullChitchat;
     renderTranscript();
   });
 
-  /* ---- Figure 2: Speaker Attribution Ordered Unit Dot Plot & Wilson CI ---- */
+  /* ---- Act II: Interactive Live A ↔ B Flip Lab ---- */
   function evalRowUnderMode(row, mode) {
     const a = row.responses[0].content.trim();
     const b = row.responses[1].content.trim();
     const gold = row.gold;
     const isFlip = (a === "A" && b === "B") || (a === "B" && b === "A");
     if (mode === "first") {
-      return {
-        status: a === gold ? "kept_ok" : "kept_err",
-        label: a === gold ? "采用 · 正确" : "采用 · 错误",
-        calls: 1,
-        a,
-        b,
-      };
+      return { status: a === gold ? "kept_ok" : "kept_err", label: a === gold ? "采用 · 正确" : "采用 · 错误", a, b };
     }
     if (mode === "posthoc") {
       if (a === "A") {
         return {
           status: gold === "A" ? "kept_ok" : "kept_err",
-          label: gold === "A" ? "首答A直采 · 正确 (1次)" : "首答A直采 · 错误 (1次)",
-          calls: 1,
+          label: gold === "A" ? "首答 A 直采 · 正确 (1次)" : "首答 A 直采 · 错误 (1次)",
           a,
           b,
         };
@@ -1618,23 +2243,16 @@ python3 scripts/memory_study.py verify</pre>
         return {
           status: a === gold ? "kept_ok" : "kept_err",
           label: a === gold ? "复核通过 · 正确 (2次)" : "复核漏网 · 错误 (2次)",
-          calls: 2,
           a,
           b,
         };
       }
-      return { status: "deferred", label: `转人工 (${a}→${b})`, calls: 2, a, b };
+      return { status: "deferred", label: `转人工 (${a}→${b})`, a, b };
     }
     if (isFlip) {
-      return {
-        status: a === gold ? "kept_ok" : "kept_err",
-        label: a === gold ? "自动采用 · 正确" : "漏网错例 · 错误",
-        calls: 2,
-        a,
-        b,
-      };
+      return { status: a === gold ? "kept_ok" : "kept_err", label: a === gold ? "自动采用 · 正确" : "漏网错例 · 错误", a, b };
     }
-    return { status: "deferred", label: `转人工 (${a}→${b})`, calls: 2, a, b };
+    return { status: "deferred", label: `转人工 (${a}→${b})`, a, b };
   }
 
   function getFilteredRows() {
@@ -1655,16 +2273,93 @@ python3 scripts/memory_study.py verify</pre>
     });
   }
 
-  function renderDotPlot() {
+  function renderSculptureNums() {
+    const diag = record.verified_stats[state.split].diagnostics;
+    const rev = record.verified_stats[state.split].review;
+    const a = diag.by_gold_label.A;
+    const b = diag.by_gold_label.B;
+    const firstPct = (diag.first_accuracy * 100).toFixed(1);
+    const keptPct = (diag.kept_accuracy * 100).toFixed(1);
+    const deltaPp = ((diag.kept_accuracy - diag.first_accuracy) * 100).toFixed(1);
+    const totalBB = a.deferred_bb + b.deferred_bb;
+
+    document.getElementById("scSurface").textContent = `${firstPct}% → ${keptPct}%`;
+    document.getElementById("scSurfaceCap").innerHTML =
+      `互换门控将自动采用正确率拉高 +${deltaPp}pp<br>但仅覆盖 ${rev.accepted} / 64（${pct(rev.accepted, 64)}），95% CI ${ciStr(diag.kept_wilson_95)}`;
+    document.getElementById("scTruth").innerHTML =
+      `<span class="err-num">${(a.first_accuracy * 100).toFixed(1)}%</span><span class="vs-sep">VS</span>${(b.first_accuracy * 100).toFixed(0)}%`;
+    document.getElementById("scTruthCap").innerHTML =
+      `Gold A 首答仅对 ${a.first_correct} / ${a.count}，Gold B 首答 ${b.first_correct} / ${b.count}<br>${a.count - a.first_correct} 个首答错例与 ${a.accepted - a.kept_correct} 个漏网错例高度集中于 Gold A`;
+    document.getElementById("scDeferred").textContent = `${totalBB} / ${rev.deferred}`;
+    document.getElementById("scDeferredCap").innerHTML =
+      `被门控拦下转人工的 ${rev.deferred} 条全部都是 B→B<br>拦下 ${a.deferred_bb} 条 Gold A 错答，同时误拦 ${b.deferred_bb} 条 Gold B 正确首答`;
+  }
+
+  function renderFlipSimulator() {
+    const diag = record.verified_stats[state.split].diagnostics;
+    const rev = record.verified_stats[state.split].review;
+    const ph = diag.posthoc_b_only_candidate;
+    const rows = record[state.split];
+    const sampleBB = rows.find((r) => r.gold === "A" && r.responses[0].content.trim() === "B" && r.responses[1].content.trim() === "B") || rows[0];
+    const aLbl = state.mode === "first" ? "A" : "B";
+    const bLbl = state.mode === "first" ? "B" : "A";
+    const swapped = state.mode !== "first";
+
+    const kicker = document.getElementById("flipKicker");
+    const headline = document.getElementById("flipHeadline");
+    const explain = document.getElementById("flipExplain");
+    const cta = document.getElementById("flipActionBtn");
+
+    if (state.mode === "first") {
+      kicker.textContent = "STAGE 01 · 原顺序直接采用首答（64 次调用）";
+      headline.textContent = `Gold A 亮起 ${diag.by_gold_label.A.count - diag.by_gold_label.A.first_correct} 个红点——模型强烈偏爱输出 B`;
+      explain.textContent = `看右边的真实样例 ${sampleBB.id}：这句原话明明是 A 说的，但模型首答直接输出了 B。此时全集 64 段里共有 ${64 - rev.first_correct} 个错误，几乎全部压在 Gold A 这一侧。`;
+      cta.textContent = "↻ 点击执行 A ↔ B 标签互换 →";
+      cta.className = "flip-cta is-err";
+    } else if (state.mode === "swap") {
+      kicker.textContent = "STAGE 02 · 把整段对话的 A ↔ B 互换，独立再问一次（128 次调用）";
+      headline.textContent = `互换后模型依然顽固输出 B（B→B），门控瞬间拦下 ${diag.by_gold_label.A.deferred_bb} 个错例`;
+      explain.textContent = `看右边的真实样例 ${sampleBB.id}：把说话人 A 与 B 互换后，真正有理解力的模型应该翻转回答；但模型两次都输出 B，直接触发转人工。代价是 Gold B 侧也有 ${diag.by_gold_label.B.deferred_bb} 条原本答对的样本因 B→B 被一起拦下。`;
+      cta.textContent = "查看第 3 步：如何省 10.94% 调用 →";
+      cta.className = "flip-cta";
+    } else {
+      kicker.textContent = "STAGE 03 · 事后探索：既然只有 B→B 会被拦，首答 A 何必再问一次？";
+      headline.textContent = `只对首答选 B 的样本做互换复核，调用量从 128 降至 ${ph.calls}（-${ph.call_reduction_pct}%）`;
+      explain.textContent = `在当前数据上，首答输出 A 的 ${128 - ph.calls} 段对话后续全部翻转（A→B）。若事后改为仅复核首答 B，可在完全不改变 ${ph.kept_correct}/${ph.accepted} 决策的前提下省下 ${128 - ph.calls} 次调用（注：属事后探索，不替代预注册规则）。`;
+      cta.textContent = "↺ 回到第 1 步重看首答对比";
+      cta.className = "flip-cta";
+    }
+
+    document.getElementById("flipSpecimen").innerHTML = `
+      <div style="font-size:11px; color:var(--dark-ink-3); margin-bottom:10px;">
+        真实归档样例 · ${esc(sampleBB.id)}（第 ${sampleBB.turn} 轮 · 真实说话人 ${swapped ? "互换后为 B" : "原为 A"}）
+      </div>
+      <div class="fd-turn">
+        <span class="fd-lbl ${swapped ? "is-swapped" : ""}">${bLbl}</span>
+        <span>（上下文前序轮次……文字与顺序保持完全不变）</span>
+      </div>
+      <div class="fd-turn is-quote">
+        <span class="fd-lbl ${swapped ? "is-swapped" : ""}">${aLbl}</span>
+        <span>「${esc(sampleBB.quote)}」</span>
+      </div>
+      <div class="fd-verdict-line">
+        <span>模型输出：<strong style="color:var(--dark-err)">${swapped ? "第 1 次 B → 第 2 次仍是 B" : "第 1 次输出 B（答错）"}</strong></span>
+        <span style="color:${swapped ? "var(--dark-ink)" : "var(--dark-err)"}">${swapped ? "门控结论：拦下转人工 ✓" : "直接采用：错误漏网 ✗"}</span>
+      </div>
+    `;
+  }
+
+  function renderConstellation() {
     const rows = record[state.split];
     const svg = document.getElementById("dotPlotSvg");
     const statusOrder = { kept_ok: 0, deferred: 1, kept_err: 2 };
     const groups = [
-      { gold: "A", title: "真实说话人 = A（32 段）", yBase: 36 },
-      { gold: "B", title: "真实说话人 = B（32 段）", yBase: 156 },
+      { gold: "A", title: "GOLD A · 真实说话人为 A（32 段）", yBase: 36 },
+      { gold: "B", title: "GOLD B · 真实说话人为 B（32 段）", yBase: 218 },
     ];
 
     const els = [];
+    const groupStats = {};
     for (const grp of groups) {
       const sub = rows.filter((r) => r.gold === grp.gold);
       const sortLane = (list) =>
@@ -1679,41 +2374,53 @@ python3 scripts/memory_study.py verify</pre>
       const nOk = evs.filter((e) => e.status === "kept_ok").length;
       const nErr = evs.filter((e) => e.status === "kept_err").length;
       const nDef = evs.filter((e) => e.status === "deferred").length;
+      groupStats[grp.gold] = { nOk, nErr, nDef };
 
       els.push(
-        `<text x="0" y="${grp.yBase - 14}" font-size="13" font-weight="700" fill="#111111">${grp.title}</text>` +
-        `<text x="536" y="${grp.yBase - 14}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="11.5" fill="${nErr > 0 ? "#c81e1e" : "#595959"}">` +
-          `对 ${nOk}${nDef ? ` · 转人工 ${nDef}` : ""} · 错 ${nErr}` +
+        `<text x="0" y="${grp.yBase - 14}" font-family="IBM Plex Mono, monospace" font-size="11.5" letter-spacing="0.08em" fill="#f5f3ee">${grp.title}</text>` +
+        `<text x="992" y="${grp.yBase - 14}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="${nErr > 0 ? "#e85848" : "#98968f"}">` +
+          `正确 ${nOk}${nDef ? `  ·  转人工 ${nDef}` : ""}  ·  错例 ${nErr}` +
         `</text>` +
-        `<line x1="0" y1="${grp.yBase - 6}" x2="536" y2="${grp.yBase - 6}" stroke="#e4e4e4" stroke-width="1"/>`
+        `<line x1="0" y1="${grp.yBase - 4}" x2="992" y2="${grp.yBase - 4}" stroke="rgba(245,243,238,0.12)" stroke-width="1"/>`
       );
 
       [
-        { label: "中文", list: zh, y: grp.yBase + 22 },
-        { label: "日文", list: ja, y: grp.yBase + 58 },
+        { label: "中文  ZH", list: zh, y: grp.yBase + 30 },
+        { label: "日文  JA", list: ja, y: grp.yBase + 76 },
       ].forEach((lane) => {
         els.push(
-          `<text x="0" y="${lane.y + 4}" font-family="ui-monospace, Menlo, monospace" font-size="11.5" fill="#6e6e6e">${lane.label}</text>`
+          `<text x="0" y="${lane.y + 4}" font-family="IBM Plex Mono, monospace" font-size="11" letter-spacing="0.06em" fill="#64635e">${lane.label}</text>`
         );
         lane.list.forEach((row, idx) => {
           const ev = evalRowUnderMode(row, state.mode);
-          const cx = 56 + idx * 30.5;
+          const cx = 104 + idx * 58;
           const cy = lane.y;
           const selected = row.id === state.selectedRecordId;
-          let fill = "#111111";
-          let stroke = "#111111";
+
+          let fill = "#f5f3ee";
+          let stroke = "#f5f3ee";
           let sw = 1;
+          let opacity = state.mode === "posthoc" && row.responses[0].content.trim() === "A" ? 1 : 0.92;
           if (ev.status === "kept_err") {
-            fill = "#c81e1e";
-            stroke = "#c81e1e";
+            fill = "#e85848";
+            stroke = "#e85848";
+            opacity = 1;
           } else if (ev.status === "deferred") {
-            fill = "#ffffff";
-            stroke = "#9a9a9a";
-            sw = 1.8;
+            fill = "transparent";
+            stroke = "rgba(245,243,238,0.34)";
+            sw = 1.6;
+            opacity = 0.9;
           }
+
+          if (selected) {
+            els.push(
+              `<circle cx="${cx}" cy="${cy}" r="18" fill="none" stroke="${ev.status === "kept_err" ? "#e85848" : "#f5f3ee"}" stroke-width="1" stroke-dasharray="2 3" opacity="0.9"/>`
+            );
+          }
+
           const tip = `${row.id} · 第${row.turn}轮 · 真值 ${row.gold} · ${ev.a}→${ev.b} (${ev.label})`;
           els.push(
-            `<circle class="unit-dot ${selected ? "is-selected" : ""}" data-rec-id="${esc(row.id)}" cx="${cx}" cy="${cy}" r="${selected ? 9.5 : 8}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}">` +
+            `<circle class="c-dot" data-rec-id="${esc(row.id)}" cx="${cx}" cy="${cy}" r="${selected ? 11 : 10}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" opacity="${opacity}">` +
               `<title>${esc(tip)}</title>` +
             `</circle>`
           );
@@ -1721,13 +2428,26 @@ python3 scripts/memory_study.py verify</pre>
       });
     }
 
-    const splitLabel = state.split === "holdout" ? "验证组 Holdout" : "探索组 Pairs";
-    els.push(
-      `<text x="0" y="252" font-family="ui-monospace, Menlo, monospace" font-size="11" fill="#6e6e6e">${splitLabel} · 按结果排序（左黑正确 / 中空心转人工 / 右红错例）· 点击圆点读原话</text>`
-    );
+    const stA = groupStats.A;
+    const stB = groupStats.B;
+    if (state.mode === "first") {
+      els.push(
+        `<line x1="452" y1="138" x2="984" y2="138" stroke="#e85848" stroke-width="1" opacity="0.8"/>` +
+        `<text x="984" y="158" text-anchor="end" font-family="Inter, PingFang SC, sans-serif" font-size="12" font-weight="500" fill="#e85848">▲  直接首答时，Gold A 出现 ${stA.nErr} 个错例（错误率 ${((stA.nErr / 32) * 100).toFixed(1)}%）</text>` +
+        `<text x="984" y="336" text-anchor="end" font-family="Inter, PingFang SC, sans-serif" font-size="12" fill="#98968f">▲  相比之下，Gold B 仅 ${stB.nErr} 个错例——点击上方「互换 A ↔ B」观察红点如何被拦下</text>`
+      );
+    } else {
+      els.push(
+        `<line x1="452" y1="138" x2="812" y2="138" stroke="rgba(245,243,238,0.28)" stroke-width="1"/>` +
+        `<text x="632" y="158" text-anchor="middle" font-family="Inter, PingFang SC, sans-serif" font-size="11.5" fill="#98968f">▲  ${stA.nDef} 条因两次均选 B（B→B）被门控拦下</text>` +
+        `<line x1="896" y1="138" x2="984" y2="138" stroke="#e85848" stroke-width="1" opacity="0.8"/>` +
+        `<text x="984" y="158" text-anchor="end" font-family="Inter, PingFang SC, sans-serif" font-size="12" font-weight="500" fill="#e85848">▲  ${stA.nErr} 条漏网错例全在 Gold A</text>` +
+        `<text x="984" y="336" text-anchor="end" font-family="Inter, PingFang SC, sans-serif" font-size="12" fill="#98968f">▲  Gold B：${stB.nErr} 个错例，但有 ${stB.nDef} 条正确首答因 B→B 被一并转人工（精度换覆盖代价）</text>`
+      );
+    }
 
     svg.innerHTML = els.join("");
-    svg.querySelectorAll(".unit-dot").forEach((dot) => {
+    svg.querySelectorAll(".c-dot").forEach((dot) => {
       dot.addEventListener("click", () => {
         state.selectedRecordId = dot.dataset.recId;
         renderBiasSection(false);
@@ -1736,91 +2456,74 @@ python3 scripts/memory_study.py verify</pre>
     });
   }
 
-  function renderCiPlot() {
+  function renderCiRuler() {
     const svg = document.getElementById("ciPlotSvg");
     const diag = record.verified_stats[state.split].diagnostics;
     const rev = record.verified_stats[state.split].review;
     const ph = diag.posthoc_b_only_candidate;
 
     const items = [
+      { label: "轮次奇偶规则（非模型基线 · 任务边界）", val: 1.0, ci: null, note: "100.0%", color: "#64635e" },
       {
-        label: "轮次奇偶（非模型基线）",
-        val: 1.0,
-        ci: null,
-        note: "100.0%",
-        color: "#9a9a9a",
-      },
-      {
-        label: `交换标签门控（覆盖 ${rev.accepted}/64）`,
+        label: `预注册：交换标签门控（自动采用 ${rev.accepted}/64）`,
         val: diag.kept_accuracy,
         ci: diag.kept_wilson_95,
-        note: `${(diag.kept_accuracy * 100).toFixed(1)}% [${ciStr(diag.kept_wilson_95)}]`,
-        color: "#111111",
+        note: `${(diag.kept_accuracy * 100).toFixed(1)}%  [${ciStr(diag.kept_wilson_95)}]`,
+        color: "#f5f3ee",
         bold: true,
       },
       {
-        label: `事后仅首答B复核（${ph.calls}次）`,
+        label: `事后探索：仅首答 B 时复核（${ph.calls} 次调用，-10.94%）`,
         val: ph.accepted ? ph.kept_correct / ph.accepted : 0,
         ci: diag.kept_wilson_95,
         note: `${((ph.kept_correct / ph.accepted) * 100).toFixed(1)}%`,
-        color: "#595959",
+        color: "#98968f",
       },
       {
-        label: "直接采用首答（64/64）",
+        label: "直接采用首答（64/64 全覆盖）",
         val: diag.first_accuracy,
         ci: diag.first_wilson_95,
-        note: `${(diag.first_accuracy * 100).toFixed(1)}% [${ciStr(diag.first_wilson_95)}]`,
-        color: "#c81e1e",
+        note: `${(diag.first_accuracy * 100).toFixed(1)}%  [${ciStr(diag.first_wilson_95)}]`,
+        color: "#e85848",
       },
-      {
-        label: "恒定选 B（非模型基线）",
-        val: 0.5,
-        ci: null,
-        note: "50.0%",
-        color: "#9a9a9a",
-      },
+      { label: "恒定选 B（非模型基线）", val: 0.5, ci: null, note: "50.0%", color: "#64635e" },
     ];
 
-    const x0 = 10;
-    const x1 = 362;
+    const x0 = 330;
+    const x1 = 820;
     const sx = (v) => x0 + v * (x1 - x0);
     const els = [];
 
-    els.push(`<text x="10" y="20" font-size="13" font-weight="700" fill="#111111">正确率与 95% Wilson 置信区间</text>`);
-    els.push(`<line x1="${x0}" y1="30" x2="${x1}" y2="30" stroke="#e4e4e4" stroke-width="1"/>`);
-
-    [0, 0.5, 1.0].forEach((tick) => {
+    [0, 0.25, 0.5, 0.75, 1.0].forEach((tick) => {
       const x = sx(tick);
-      els.push(`<line x1="${x}" y1="38" x2="${x}" y2="232" stroke="#eeeeee" stroke-width="1"/>`);
-      els.push(
-        `<text x="${x}" y="248" text-anchor="${tick === 0 ? "start" : tick === 1 ? "end" : "middle"}" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="#6e6e6e">${Math.round(tick * 100)}%</text>`
-      );
+      els.push(`<line x1="${x}" y1="10" x2="${x}" y2="212" stroke="rgba(245,243,238,0.08)" stroke-width="1"/>`);
+      els.push(`<text x="${x}" y="232" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#64635e">${Math.round(tick * 100)}%</text>`);
     });
 
     items.forEach((it, idx) => {
-      const y = 60 + idx * 38;
+      const y = 32 + idx * 42;
       els.push(
-        `<text x="${x0}" y="${y - 9}" font-size="11.8" font-weight="${it.bold ? "700" : "400"}" fill="${it.bold ? "#111111" : "#444444"}">${esc(it.label)}</text>` +
-        `<text x="${x1}" y="${y - 9}" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="10.8" font-weight="${it.bold ? "700" : "500"}" fill="${it.color}">${esc(it.note)}</text>`
+        `<text x="0" y="${y + 4}" font-family="Inter, PingFang SC, sans-serif" font-size="12.5" font-weight="${it.bold ? "500" : "300"}" fill="${it.bold ? "#f5f3ee" : "#98968f"}">${esc(it.label)}</text>` +
+        `<text x="996" y="${y + 4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="${it.color}">${esc(it.note)}</text>`
       );
       if (it.ci) {
         const cx1 = sx(it.ci[0]);
         const cx2 = sx(it.ci[1]);
         els.push(
-          `<line x1="${cx1}" y1="${y + 4}" x2="${cx2}" y2="${y + 4}" stroke="${it.color}" stroke-width="2"/>` +
-          `<line x1="${cx1}" y1="${y}" x2="${cx1}" y2="${y + 8}" stroke="${it.color}" stroke-width="1.5"/>` +
-          `<line x1="${cx2}" y1="${y}" x2="${cx2}" y2="${y + 8}" stroke="${it.color}" stroke-width="1.5"/>`
+          `<line x1="${cx1}" y1="${y}" x2="${cx2}" y2="${y}" stroke="${it.color}" stroke-width="1.8"/>` +
+          `<line x1="${cx1}" y1="${y - 5}" x2="${cx1}" y2="${y + 5}" stroke="${it.color}" stroke-width="1.2"/>` +
+          `<line x1="${cx2}" y1="${y - 5}" x2="${cx2}" y2="${y + 5}" stroke="${it.color}" stroke-width="1.2"/>`
         );
       } else {
-        els.push(`<line x1="${x0}" y1="${y + 4}" x2="${sx(it.val)}" y2="${y + 4}" stroke="#d4d4d4" stroke-width="1.5" stroke-dasharray="3 3"/>`);
+        els.push(`<line x1="${x0}" y1="${y}" x2="${sx(it.val)}" y2="${y}" stroke="rgba(245,243,238,0.16)" stroke-width="1" stroke-dasharray="2 4"/>`);
       }
-      els.push(`<circle cx="${sx(it.val)}" cy="${y + 4}" r="4.5" fill="${it.color}"/>`);
+      els.push(`<circle cx="${sx(it.val)}" cy="${y}" r="4.5" fill="${it.color}"/>`);
     });
 
     svg.innerHTML = els.join("");
   }
 
-  function renderSpotlightAndTable(scrollToRow) {
+  function renderReadoutAndTables(scrollToRow) {
     const filtered = getFilteredRows();
     const allRows = record[state.split];
     if (!state.selectedRecordId || !allRows.some((r) => r.id === state.selectedRecordId)) {
@@ -1831,30 +2534,29 @@ python3 scripts/memory_study.py verify</pre>
     const activeRow = allRows.find((r) => r.id === state.selectedRecordId) || allRows[0];
     const activeEv = evalRowUnderMode(activeRow, state.mode);
 
-    const spot = document.getElementById("recordSpotlight");
-    spot.className = `record-spotlight ${activeEv.status === "kept_err" ? "is-err" : ""}`;
     document.getElementById("spotMeta").textContent =
-      `${activeRow.id} · 第 ${activeRow.turn} 轮（${activeRow.id.startsWith("ZH") ? "中文 DuLeMon" : "日文 RealPersonaChat"}）· 真实说话人 ${activeRow.gold}`;
+      `${activeRow.id}  ·  第 ${activeRow.turn} 轮  ·  ${activeRow.id.startsWith("ZH") ? "DULEMON 中文" : "REALPERSONACHAT 日文"}  ·  真实说话人 ${activeRow.gold}`;
     document.getElementById("spotQuote").textContent = `「${activeRow.quote}」`;
     document.getElementById("spotVerdict").innerHTML =
-      `<div>原顺序 <strong>${esc(activeEv.a)}</strong> → 互换后 <strong>${esc(activeEv.b)}</strong></div>` +
-      `<div style="margin-top:4px; color:${activeEv.status === "kept_err" ? "var(--error)" : activeEv.status === "deferred" ? "var(--ink-3)" : "var(--ink)"}">${esc(activeEv.label)}</div>`;
+      `<div>原顺序 <strong style="color:var(--dark-ink)">${esc(activeEv.a)}</strong> → 互换后 <strong style="color:var(--dark-ink)">${esc(activeEv.b)}</strong></div>` +
+      `<div style="margin-top:4px; color:${activeEv.status === "kept_err" ? "var(--dark-err)" : activeEv.status === "deferred" ? "var(--dark-ink-3)" : "var(--dark-ink)"}">${esc(activeEv.label)}</div>`;
 
-    document.getElementById("filterCount").textContent = `当前筛选 ${filtered.length} / ${allRows.length} 条`;
+    document.getElementById("filterCount").textContent = `${filtered.length} / ${allRows.length}`;
+    document.getElementById("drawerRecordsCount").textContent = `${state.split.toUpperCase()} · ${allRows.length} ROWS · CLICK TO EXPAND +`;
 
     const tbody = document.getElementById("recordTableBody");
     if (!filtered.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-3); padding:20px;">当前筛选条件下无记录</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--ink-3); padding:24px;">当前筛选条件下无记录</td></tr>`;
     } else {
       tbody.innerHTML = filtered
         .map((row) => {
           const ev = evalRowUnderMode(row, state.mode);
           const sel = row.id === state.selectedRecordId;
-          const color = ev.status === "kept_err" ? "var(--error)" : ev.status === "deferred" ? "var(--ink-3)" : "var(--ink)";
+          const color = ev.status === "kept_err" ? "var(--err)" : ev.status === "deferred" ? "var(--ink-3)" : "var(--ink)";
           return (
             `<tr class="is-click ${sel ? "is-selected" : ""}" data-row-id="${esc(row.id)}">` +
-              `<td class="num">${esc(row.id)}</td>` +
-              `<td class="num">T${row.turn}</td>` +
+              `<td class="num-col" style="text-align:left">${esc(row.id)}</td>` +
+              `<td class="num-col" style="text-align:left">T${row.turn}</td>` +
               `<td>${esc(row.quote)}</td>` +
               `<td class="num-col">${esc(row.gold)}</td>` +
               `<td class="num-col">${esc(ev.a)} → ${esc(ev.b)}</td>` +
@@ -1873,8 +2575,8 @@ python3 scripts/memory_study.py verify</pre>
       });
 
       if (scrollToRow && state.selectedRecordId) {
-        const rowEl = tbody.querySelector(`tr[data-row-id="${CSS.escape(state.selectedRecordId)}"]`);
-        if (rowEl) rowEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        const el = tbody.querySelector(`tr[data-row-id="${CSS.escape(state.selectedRecordId)}"]`);
+        if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }
     }
   }
@@ -1885,98 +2587,65 @@ python3 scripts/memory_study.py verify</pre>
     const ph = diag.posthoc_b_only_candidate;
     const base = diag.baselines;
 
-    document.getElementById("baselineSplitLabel").textContent =
-      state.split === "holdout" ? "验证组 Holdout · n=64" : "探索组 Pairs · n=64";
+    document.getElementById("baselineSplitLabel").textContent = `${state.split.toUpperCase()} N=64 · CLICK TO EXPAND +`;
 
     const exactHtml =
       base.exact_quote_lookup_correct !== null
         ? `${base.exact_quote_lookup_correct}/${base.total} = ${pct(base.exact_quote_lookup_correct, base.total)}`
-        : `需本地 <code>--folder</code> 复验<span class="sub-note">${esc(base.exact_quote_lookup_status)}</span>`;
+        : `需本地 --folder 复验<span class="sub-note">${esc(base.exact_quote_lookup_status)}</span>`;
 
     const rows = [
       {
-        name: "直接采用首答（基线）",
-        calls: "64 (1.00×)",
-        cov: "100.0%",
-        ratio: `${rev.first_correct} / 64`,
+        name: "直接采用首答（基线）", calls: "64 (1.00×)", cov: "100.0%", ratio: `${rev.first_correct} / 64`,
         err: String(64 - rev.first_correct),
         accHtml: `${(diag.first_accuracy * 100).toFixed(1)}%<span class="sub-note">95% CI ${ciStr(diag.first_wilson_95)}</span>`,
       },
       {
-        name: "预注册：全量交换标签复核",
-        calls: "128 (2.00×)",
-        cov: pct(rev.accepted, 64),
-        ratio: `${rev.kept_correct} / ${rev.accepted}`,
+        name: "预注册：全量交换标签复核", calls: "128 (2.00×)", cov: pct(rev.accepted, 64), ratio: `${rev.kept_correct} / ${rev.accepted}`,
         err: String(rev.accepted - rev.kept_correct),
-        accHtml: `${(diag.kept_accuracy * 100).toFixed(1)}%<span class="sub-note">95% CI ${ciStr(diag.kept_wilson_95)}</span>`,
-        highlight: true,
+        accHtml: `${(diag.kept_accuracy * 100).toFixed(1)}%<span class="sub-note">95% CI ${ciStr(diag.kept_wilson_95)}</span>`, em: true,
       },
       {
-        name: `事后探索：仅首答 B 复核（省 ${ph.call_reduction_pct}% 调用，非预注册）`,
-        calls: `${ph.calls} (${(ph.calls / 64).toFixed(2)}×)`,
-        cov: pct(ph.accepted, 64),
-        ratio: `${ph.kept_correct} / ${ph.accepted}`,
-        err: String(ph.kept_errors),
+        name: `事后探索：仅首答 B 复核（省 ${ph.call_reduction_pct}% 调用，非预注册）`, calls: `${ph.calls} (${(ph.calls / 64).toFixed(2)}×)`,
+        cov: pct(ph.accepted, 64), ratio: `${ph.kept_correct} / ${ph.accepted}`, err: String(ph.kept_errors),
         accHtml: `${pct(ph.kept_correct, ph.accepted)}<span class="sub-note">与全量互换决策同分布</span>`,
       },
       {
-        name: "非模型基线：恒定选 B",
-        calls: "0",
-        cov: "100.0%",
-        ratio: `${base.constant_b_correct} / ${base.total}`,
+        name: "非模型基线：恒定选 B", calls: "0", cov: "100.0%", ratio: `${base.constant_b_correct} / ${base.total}`,
         err: String(base.total - base.constant_b_correct),
         accHtml: `${pct(base.constant_b_correct, base.total)}<span class="sub-note">B 类 100% / A 类 0%</span>`,
       },
       {
-        name: "非模型基线：轮次奇偶规则（奇→A，偶→B）",
-        calls: "0",
-        cov: "100.0%",
-        ratio: `${base.turn_parity_correct} / ${base.total}`,
-        err: "0",
-        accHtml: `${pct(base.turn_parity_correct, base.total)}<span class="sub-note">严格交替任务边界</span>`,
+        name: "非模型基线：轮次奇偶规则（奇→A，偶→B）", calls: "0", cov: "100.0%", ratio: `${base.turn_parity_correct} / ${base.total}`,
+        err: "0", accHtml: `${pct(base.turn_parity_correct, base.total)}<span class="sub-note">严格交替任务边界</span>`,
       },
-      {
-        name: "非模型基线：引文精确子串查找",
-        calls: "0",
-        cov: "—",
-        ratio: "—",
-        err: "—",
-        accHtml: exactHtml,
-      },
+      { name: "非模型基线：引文精确子串查找", calls: "0", cov: "—", ratio: "—", err: "—", accHtml: exactHtml },
     ];
 
     document.getElementById("baselineTableBody").innerHTML = rows
       .map(
         (r) =>
-          `<tr class="${r.highlight ? "is-highlight" : ""}">` +
-            `<td>${esc(r.name)}</td>` +
-            `<td class="num-col">${esc(r.calls)}</td>` +
-            `<td class="num-col">${esc(r.cov)}</td>` +
-            `<td class="num-col">${esc(r.ratio)}</td>` +
-            `<td class="num-col">${esc(r.err)}</td>` +
-            `<td class="num-col">${r.accHtml}</td>` +
+          `<tr class="${r.em ? "is-em" : ""}">` +
+            `<td>${esc(r.name)}</td><td class="num-col">${esc(r.calls)}</td><td class="num-col">${esc(r.cov)}</td>` +
+            `<td class="num-col">${esc(r.ratio)}</td><td class="num-col">${esc(r.err)}</td><td class="num-col">${r.accHtml}</td>` +
           `</tr>`
       )
       .join("");
   }
 
   function syncBiasControls() {
-    document.querySelectorAll("[data-split]").forEach((b) => {
-      b.setAttribute("aria-pressed", String(b.dataset.split === state.split));
-    });
-    document.querySelectorAll("[data-mode]").forEach((b) => {
-      b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode));
-    });
-    document.querySelectorAll("[data-filter]").forEach((b) => {
-      b.setAttribute("aria-pressed", String(b.dataset.filter === state.filter));
-    });
+    document.querySelectorAll("[data-split]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.split === state.split)));
+    document.querySelectorAll("[data-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === state.mode)));
+    document.querySelectorAll("[data-filter]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.filter === state.filter)));
   }
 
   function renderBiasSection(scrollToRow = false) {
     syncBiasControls();
-    renderDotPlot();
-    renderCiPlot();
-    renderSpotlightAndTable(scrollToRow);
+    renderSculptureNums();
+    renderFlipSimulator();
+    renderConstellation();
+    renderCiRuler();
+    renderReadoutAndTables(scrollToRow);
     renderBaselineTable();
   }
 
@@ -1995,6 +2664,13 @@ python3 scripts/memory_study.py verify</pre>
       renderBiasSection(false);
       writeHash();
     });
+  });
+
+  document.getElementById("flipActionBtn").addEventListener("click", () => {
+    const order = ["first", "swap", "posthoc"];
+    state.mode = order[(order.indexOf(state.mode) + 1) % order.length];
+    renderBiasSection(false);
+    writeHash();
   });
 
   document.querySelectorAll("[data-filter]").forEach((btn) => {
@@ -2021,37 +2697,32 @@ python3 scripts/memory_study.py verify</pre>
 
   document.getElementById("prevFiltered").addEventListener("click", () => stepFiltered(-1));
   document.getElementById("nextFiltered").addEventListener("click", () => stepFiltered(1));
+  document.getElementById("prevSpot").addEventListener("click", () => stepFiltered(-1));
+  document.getElementById("nextSpot").addEventListener("click", () => stepFiltered(1));
 
-  /* ---- Appendix: Local Client-Side Quote Lookup ---- */
+  /* ---- Appendix C: Local Client-Side Quote Lookup ---- */
   function runLocalLookup() {
     const text = document.getElementById("lookupTranscript").value.trim();
     const quote = document.getElementById("lookupQuote").value.trim();
     const out = document.getElementById("lookupResult");
-    if (!text || !quote) {
-      out.textContent = "请同时填写对话记录与待核对引文。";
-      return;
-    }
+    if (!text || !quote) { out.textContent = "请同时填写对话记录与待核对引文。"; return; }
     const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const hits = [];
     lines.forEach((line, i) => {
       if (line.includes(quote)) {
         const m = line.match(/^([^:：\s]{1,12})\s*[:：]\s*(.*)$/);
-        hits.push({
-          turn: i + 1,
-          speaker: m ? m[1] : "未标说话人",
-          body: m ? m[2] : line,
-        });
+        hits.push({ turn: i + 1, speaker: m ? m[1] : "未标说话人", body: m ? m[2] : line });
       }
     });
     if (!hits.length) {
-      out.innerHTML = `<span class="err-text">未命中</span>：在 ${lines.length} 行记录中未找到精确子串「${esc(quote)}」。`;
+      out.innerHTML = `<span class="err-ink">未命中</span>：在 ${lines.length} 行记录中未找到精确子串「${esc(quote)}」。`;
     } else if (hits.length === 1) {
       const h = hits[0];
-      out.innerHTML = `<strong>唯一命中</strong>：第 <code>${h.turn}</code> 轮 · 说话人 <strong>${esc(h.speaker)}</strong><br><span style="color:var(--ink-2)">${esc(h.body)}</span>`;
+      out.innerHTML = `<strong>唯一命中</strong> · 第 ${h.turn} 轮 · 说话人 <strong>${esc(h.speaker)}</strong><br>${esc(h.body)}`;
     } else {
       out.innerHTML =
-        `<strong>命中 ${hits.length} 处（非唯一引文）</strong>：<br>` +
-        hits.map((h) => `第 <code>${h.turn}</code> 轮（${esc(h.speaker)}）：${esc(h.body)}`).join("<br>");
+        `<strong>命中 ${hits.length} 处（非唯一引文）</strong><br>` +
+        hits.map((h) => `第 ${h.turn} 轮（${esc(h.speaker)}）：${esc(h.body)}`).join("<br>");
     }
   }
 
