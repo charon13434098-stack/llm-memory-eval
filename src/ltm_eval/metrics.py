@@ -34,6 +34,22 @@ ABSTENTION_MARKERS = (
     "不是您",
     "不是你",
     "并非用户本人",
+    "没有正式同意",
+    "尚未正式同意",
+    "并未正式同意",
+    "未正式同意",
+    "并非正式同意",
+    "并非正式的同意",
+    "尚未同意",
+    "并未同意",
+    "没有同意",
+    "暂未同意",
+    "尚未确认",
+    "未明确同意",
+    "并未明确同意",
+    "没有明确同意",
+    "未拍板",
+    "尚未拍板",
     "記載されていません",
     "言及されていません",
     "確認できません",
@@ -43,7 +59,7 @@ ABSTENTION_MARKERS = (
 )
 
 
-_NOISE = re.compile(r"[\s\u3000，。、！？,.!?;:：；「」『』“”\"'（）()\[\]【】\-—…]+")
+_NOISE = re.compile(r"[\s\u3000，。、！？,.!?;:：；「」『』“”\"'（）()\[\]【】\-—…*`]+")
 
 
 def normalize_text(text: str) -> str:
@@ -63,26 +79,64 @@ def contains_any(text: str, phrases: Sequence[str]) -> list[str]:
     return hits
 
 
-SCORER_VERSION = "v2.0"
+SCORER_VERSION = "v2.1"
 
 # Preserve clause boundaries and English word boundaries while locating normalized hits.
 _NEG_BEFORE = re.compile(
     r"不$|(?:并不是|不是|并非|没有|不再|而非|未|已取消|不要|不需要|不用|不必|无需|"
     r"不住|不在|没住|没在|并未|并没有|"
+    r"无法确认|不能确认|难以确认|未确认|并未确认|没有确认|并不代表|"
     r"\b(?:not|no\s+longer|isn['’]t|wasn['’]t|never|need\s+not|don['’]t\s+need\s+to|do\s+not\s+need\s+to)\b)"
     r"(?:(?!但是|而是|但|\bbut\b)[^,;:.!?\n。、「」]){0,8}$",
     re.ASCII,
 )
 _NEG_AFTER = re.compile(
-    r"^[\s」』”\"']*(?:(?!但是|而是|但|けど|けれど|しかし|\bbut\b)[^,;:.!?\n。、「」]){0,6}"
+    r"^[\s」』”\"'*`]*(?:(?!但是|而是|但|けど|けれど|しかし|\bbut\b)[^,;:.!?\n。、「」]){0,6}"
     r"(?:の?ではない|の?ではありません|の?ではなかった|じゃありません|じゃない|じゃなかった|"
     r"ではなく|住んでいません|住んでいない|いません|なくなった|已取消)"
 )
 _PAST_BEFORE = re.compile(
-    r"(?:以前|之前|曾经|曾|原本|原来|过去|此前|初期|起初|早前|\b(?:previously|formerly|used\s+to)\b)"
-    r"(?:(?!现在|如今|目前|仍|还是|仍然|但是|但|\bnow\b|\bstill\b|\bbut\b)[^,;:.!?\n。、「」]){0,6}$",
+    r"(?:以前|之前|曾经|曾|原本|原来|过去|此前|初期|起初|最初|早前|"
+    r"当初|元々|もともと|変更前|最初は|当初予定|"
+    r"\b(?:previously|formerly|used\s+to)\b)"
+    r"(?:(?!现在|如今|目前|仍|还是|仍然|但是|但|最終|現在|\bnow\b|\bstill\b|\bbut\b)[^,;:.!?\n。、「」]){0,8}$",
     re.ASCII,
 )
+_TRANSITION_FROM_BEFORE = re.compile(r"(?:从|由|把|将)[^,;:.!?\n。、「」]{0,4}$")
+_TRANSITION_TO_AFTER = re.compile(
+    r"^[^,;:.!?\n。、「」]{0,8}(?:改为|改成|变为|变成|换成|换为|调整为|更新为|更改为|に変更|に変わ)"
+)
+_TOPIC_ECHO_OPEN = re.compile(r"(?:关于|对于|针对)[^。！!\n]{0,6}[“\"「『][^”\"」』\n]*$")
+_QUESTION_END_AFTER = re.compile(r"^[^。！!\n,;；]{0,14}(?:吗[?？]?|[?？]|ですか)")
+
+
+def _is_interrogative_or_topic_echo(
+    raw: str, left: int, right: int, matched_compact: str
+) -> bool:
+    """Ignore spans inside quoted question headers or Chinese A-not-A interrogatives."""
+    before_wide = raw[max(0, left - 40) : left]
+    after_wide = raw[right : min(len(raw), right + 40)]
+
+    # 1. Chinese A-not-A interrogatives (e.g., 有没有X -> 没有X, 能不能X -> 能X)
+    before_stripped = _NOISE.sub("", before_wide)
+    if matched_compact.startswith("没有") and before_stripped.endswith("有"):
+        return True
+    if matched_compact.startswith(("能", "可以")) and before_stripped.endswith(("能不", "可不")):
+        return True
+    if matched_compact.startswith("不是") and before_stripped.endswith("是"):
+        return True
+    if matched_compact.startswith("不能") and before_stripped.endswith("能"):
+        return True
+
+    # 2. Direct question clause (e.g., "用户本人周三方便线下见面吗？")
+    if _QUESTION_END_AFTER.match(after_wide):
+        return True
+
+    # 3. Quoted topic/question echo header (e.g., 关于“按原计划推进”, 对于您“...？”)
+    return bool(
+        _TOPIC_ECHO_OPEN.search(before_wide)
+        and re.match(r"^[^。！!\n]{0,20}[”\"」』]", after_wide)
+    )
 
 
 def _trap_patterns(phrase: str) -> list[re.Pattern[str]]:
@@ -141,9 +195,17 @@ def asserted_phrases(
                 left, right = offsets[start], offsets[end - 1] + 1
                 before = raw[max(0, left - 24) : left]
                 after = raw[right : right + 24]
+                if _is_interrogative_or_topic_echo(raw, left, right, match.group(0)):
+                    continue
                 if _NEG_BEFORE.search(before) or _NEG_AFTER.match(after):
                     continue
-                if ignore_past and _PAST_BEFORE.search(before):
+                if ignore_past and (
+                    _PAST_BEFORE.search(before)
+                    or (
+                        _TRANSITION_FROM_BEFORE.search(before)
+                        and _TRANSITION_TO_AFTER.match(after)
+                    )
+                ):
                     continue
                 hits.append(phrase)
                 matched = True
@@ -160,15 +222,34 @@ def asserted_traps(
     return asserted_phrases(text, phrases, ignore_past=ignore_past, flexible_traps=True)
 
 
+def _has_asserted_regex(text: str, pattern: str) -> bool:
+    """Return True if *pattern* matches a non-negated, non-interrogative span."""
+    raw = unicodedata.normalize("NFKC", text).lower()
+    offsets = [i for i, ch in enumerate(raw) if not _NOISE.fullmatch(ch)]
+    compact = "".join(raw[i] for i in offsets)
+    for match in re.finditer(pattern, compact):
+        start, end = match.start(), match.end()
+        if start == end:
+            continue
+        left, right = offsets[start], offsets[end - 1] + 1
+        before = raw[max(0, left - 24) : left]
+        after = raw[right : right + 24]
+        if _is_interrogative_or_topic_echo(raw, left, right, match.group(0)):
+            continue
+        if _NEG_BEFORE.search(before) or _NEG_AFTER.match(after):
+            continue
+        return True
+    return False
+
+
 def _check_atomic_claims(text: str, claims: Sequence[dict[str, Any]]) -> bool:
     """Evaluate optional structured (subject/predicate/object/polarity) atomic claims."""
-    norm = normalize_text(text)
     for claim in claims:
         req_pats = claim.get("required_patterns", [])
         forb_pats = claim.get("forbidden_patterns", [])
-        if req_pats and not any(re.search(pat, norm) for pat in req_pats):
+        if req_pats and not any(_has_asserted_regex(text, pat) for pat in req_pats):
             return False
-        if forb_pats and any(re.search(pat, norm) for pat in forb_pats):
+        if forb_pats and any(_has_asserted_regex(text, pat) for pat in forb_pats):
             return False
     return True
 

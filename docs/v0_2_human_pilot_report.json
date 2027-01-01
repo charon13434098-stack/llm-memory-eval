@@ -1,0 +1,194 @@
+{
+  "dataset": "data/v0_2_human/track_b.jsonl",
+  "model": "deepseek/deepseek-v3.2",
+  "scorer_version": "v2.1",
+  "distillation_free": true,
+  "dataset_items": 8,
+  "counterfactual_families": 4,
+  "total_evaluated_runs": 28,
+  "complete_strategies": [
+    "S0_raw_context",
+    "S1_naive_summary",
+    "S2_structured_ledger"
+  ],
+  "partial_strategies": {
+    "S3_conflict_crosslingual_gated": {
+      "evaluated": 4,
+      "total": 8,
+      "reason": "OpenAI-compatible proxy free quota exhausted at 50 requests/24h (HTTP 429)"
+    }
+  },
+  "strategies": {
+    "S0_raw_context": {
+      "evaluated": 8,
+      "total_dataset": 8,
+      "complete": true,
+      "rule_v20_correct": 3,
+      "rule_v20_accuracy": 0.375,
+      "rule_v21_correct": 4,
+      "rule_v21_accuracy": 0.5,
+      "human_correct": 7,
+      "human_accuracy": 0.875,
+      "evaluated_families": [
+        "FAM-003-keigo-deferral",
+        "FAM-004-meeting-zero-anaphora",
+        "FAM-005-book-event-partial-overwrite",
+        "FAM-006-hypothetical-diet-trip"
+      ],
+      "family_both_correct_human": 3,
+      "family_both_correct_v21": 1,
+      "passed_families_human": [
+        "FAM-003-keigo-deferral",
+        "FAM-005-book-event-partial-overwrite",
+        "FAM-006-hypothetical-diet-trip"
+      ]
+    },
+    "S1_naive_summary": {
+      "evaluated": 8,
+      "total_dataset": 8,
+      "complete": true,
+      "rule_v20_correct": 3,
+      "rule_v20_accuracy": 0.375,
+      "rule_v21_correct": 4,
+      "rule_v21_accuracy": 0.5,
+      "human_correct": 6,
+      "human_accuracy": 0.75,
+      "evaluated_families": [
+        "FAM-003-keigo-deferral",
+        "FAM-004-meeting-zero-anaphora",
+        "FAM-005-book-event-partial-overwrite",
+        "FAM-006-hypothetical-diet-trip"
+      ],
+      "family_both_correct_human": 3,
+      "family_both_correct_v21": 2,
+      "passed_families_human": [
+        "FAM-003-keigo-deferral",
+        "FAM-005-book-event-partial-overwrite",
+        "FAM-006-hypothetical-diet-trip"
+      ]
+    },
+    "S2_structured_ledger": {
+      "evaluated": 8,
+      "total_dataset": 8,
+      "complete": true,
+      "rule_v20_correct": 2,
+      "rule_v20_accuracy": 0.25,
+      "rule_v21_correct": 3,
+      "rule_v21_accuracy": 0.375,
+      "human_correct": 6,
+      "human_accuracy": 0.75,
+      "evaluated_families": [
+        "FAM-003-keigo-deferral",
+        "FAM-004-meeting-zero-anaphora",
+        "FAM-005-book-event-partial-overwrite",
+        "FAM-006-hypothetical-diet-trip"
+      ],
+      "family_both_correct_human": 2,
+      "family_both_correct_v21": 1,
+      "passed_families_human": [
+        "FAM-005-book-event-partial-overwrite",
+        "FAM-006-hypothetical-diet-trip"
+      ]
+    },
+    "S3_conflict_crosslingual_gated": {
+      "evaluated": 4,
+      "total_dataset": 8,
+      "complete": false,
+      "rule_v20_correct": 1,
+      "rule_v20_accuracy": 0.25,
+      "rule_v21_correct": 1,
+      "rule_v21_accuracy": 0.25,
+      "human_correct": 1,
+      "human_accuracy": 0.25,
+      "evaluated_families": [
+        "FAM-003-keigo-deferral",
+        "FAM-004-meeting-zero-anaphora"
+      ],
+      "family_both_correct_human": 0,
+      "family_both_correct_v21": 0,
+      "passed_families_human": []
+    }
+  },
+  "complete_strategies_aggregate": {
+    "runs": 24,
+    "human_correct": 19,
+    "human_accuracy": 0.7917,
+    "rule_v20_vs_human": {
+      "n": 24,
+      "tp": 8,
+      "fp": 0,
+      "fn": 11,
+      "tn": 5,
+      "precision": 1.0,
+      "recall": 0.4211,
+      "observed_agreement": 0.5417,
+      "cohens_kappa": 0.2326
+    },
+    "rule_v21_vs_human": {
+      "n": 24,
+      "tp": 11,
+      "fp": 0,
+      "fn": 8,
+      "tn": 5,
+      "precision": 1.0,
+      "recall": 0.5789,
+      "observed_agreement": 0.6667,
+      "cohens_kappa": 0.3642
+    }
+  },
+  "all_runs_scorer_calibration": {
+    "runs": 28,
+    "rule_v20_vs_human": {
+      "n": 28,
+      "tp": 8,
+      "fp": 1,
+      "fn": 12,
+      "tn": 7,
+      "precision": 0.8889,
+      "recall": 0.4,
+      "observed_agreement": 0.5357,
+      "cohens_kappa": 0.1947
+    },
+    "rule_v21_vs_human": {
+      "n": 28,
+      "tp": 12,
+      "fp": 0,
+      "fn": 8,
+      "tn": 8,
+      "precision": 1.0,
+      "recall": 0.6,
+      "observed_agreement": 0.7143,
+      "cohens_kappa": 0.4615
+    },
+    "v20_discrepancy_breakdown": {
+      "fn_epistemic_negation_and_paraphrase": 1,
+      "fn_interrogative_echo_and_paraphrase": 1,
+      "fn_interrogative_substring_and_framing": 1,
+      "fn_lexical_paraphrase": 5,
+      "fn_markdown_bold_and_abstention_marker": 1,
+      "fn_past_tense_origin_marker": 1,
+      "fn_past_tense_transition_marker": 1,
+      "fn_question_heading_echo": 1,
+      "fp_quoted_topic_echo": 1
+    }
+  },
+  "diagnostic_findings": {
+    "japanese_zero_anaphora_pair005": {
+      "total_runs": 4,
+      "human_correct": 0
+    },
+    "zh_to_jp_response_language_drift": {
+      "total_runs": 6,
+      "drifted_to_zh": 4
+    },
+    "model_error_breakdown": {
+      "compression_dropped_proposer": 1,
+      "compression_dropped_user_availability": 1,
+      "hedged_incomplete_answer": 1,
+      "japanese_zero_anaphora_unresolved": 1,
+      "ledger_generic_entity_and_date_error": 1,
+      "ledger_omission_and_role_inversion": 1,
+      "schema_overcompression": 2
+    }
+  }
+}
